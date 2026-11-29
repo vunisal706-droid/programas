@@ -6,6 +6,8 @@ function triDe(f) { const y = startY(CURSO); if (f < (y + 1) + '-01-07') return 
 const M = () => D.mem || {};
 // Logos oficiales FSE+ incrustados (así salen al imprimir y en el Word)
 let LOGO_FSE = 'img/logos-fse-proa.png';
+let LOGO_ZTS = 'img/logos-zts.png';
+fetch('img/logos-zts.png').then(r => r.blob()).then(b => { const fr = new FileReader(); fr.onload = () => { LOGO_ZTS = fr.result; }; fr.readAsDataURL(b); }).catch(() => { });
 fetch('img/logos-fse-proa.png').then(r => r.blob()).then(b => { const fr = new FileReader(); fr.onload = () => { LOGO_FSE = fr.result; }; fr.readAsDataURL(b); }).catch(() => { });
 const PALN = c => { const p = PALANCAS.find(x => x.c === c); return p ? p.c + ' · ' + p.t : 'Gastos generales del programa'; };
 
