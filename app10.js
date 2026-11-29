@@ -154,25 +154,40 @@ function dlgPegarApt() {
   $('dlg').showModal();
   const leer = () => String($('paT').value || '').split('\n').map(l => l.trim()).filter(l => l.includes(',') && !/^(alumno|n[úu]mero total)/i.test(l)).map(l => {
     const cel = l.split('\t').map(x => x.trim()), nom = cel.find(x => x.includes(',')) || '';
-    const cur = (cel.filter(x => x !== nom).join(' ').match(/\b[1-6]\s*º?\.?\s*(de\s*)?(E\.?\s*P\.?|Prim\w*|Inf\w*)|\b[3-5]\s*años/i) || [])[0] || '';
+    const resto = cel.filter(x => x !== nom).join(' ');
+    const cur = cursoSeneca(resto) || ((resto.match(/\b[1-6]\s*º?\.?\s*(de\s*)?(E\.?\s*P\.?|Prim\w*|Inf\w*)|\b[3-5]\s*años/i) || [])[0] || '').trim();
+    const fm = resto.match(/(\d{2})\/(\d{2})\/(\d{4})/), fin = fm ? fm[3] + '-' + fm[2] + '-' + fm[1] : '';
     const [ap, rest] = nom.split(','); const no = (rest || '').replace(/\b\d.*$/, '').trim().replace(/\s+/g, ' ');
-    return { ap: ap.trim().replace(/\s+/g, ' '), no, curso: cur.trim() };
+    return { ap: ap.trim().replace(/\s+/g, ' '), no, curso: cur, fin };
   }).filter(x => x.ap && x.no);
   $('paT').oninput = () => { const L = leer(); $('paV').innerHTML = L.length ? '<b>' + L.length + '</b> alumnos/as: ' + L.map(x => esc(x.ap + ', ' + x.no)).join(', ') : ''; };
   $('paC').onclick = () => $('dlg').close();
   $('paOk').onclick = () => {
     const L = leer(); if (!L.length) return toast('No encuentro nombres con el formato «Apellidos, Nombre»', 'err');
-    const N = nomsApt(srvSel), A = Object.entries(aptDe(srvSel).alumnos || {}); let nuevos = 0, ya = 0;
+    const N = nomsApt(srvSel), A = Object.entries(aptDe(srvSel).alumnos || {}); let nuevos = 0, ya = 0, fuera = 0;
+    const hoy = hoyIso(), usados = new Set();
     L.forEach(x => {
       const full = x.ap + ', ' + x.no;
       if (Object.values(N).some(n => normS(n) === normS(full))) { ya++; return; }
-      let s = siglasDe(x.no, x.ap); const base = s; let k = 2; while (A.some(([, a]) => a.siglas === s)) s = base + k++;
+      // Ya estaba en la app pero este dispositivo no tiene su nombre: se reconoce por las siglas (y el curso) y no se duplica
+      const base0 = siglasDe(x.no, x.ap), sinN = A.filter(([aid, a]) => !N[aid] && !usados.has(aid) && String(a.siglas || '').replace(/\d+$/, '') === base0);
+      const cand = sinN.filter(([, a]) => x.curso && a.curso && normS(a.curso) === normS(x.curso))[0] || sinN.filter(([, a]) => !a.baja)[0] || sinN[0];
+      if (cand) { const [aid, a] = cand; usados.add(aid); N[aid] = full; if (x.curso && !a.curso) guardar('apertura/' + srvSel + '/alumnos/' + aid + '/curso', x.curso); ya++; return; }
+      // En Séneca ya ha terminado el servicio (fecha de fin pasada): no se añade
+      if (x.fin && x.fin < hoy) { fuera++; return; }
+      let s = base0; const base = s; let k = 2; while (A.some(([, a]) => a.siglas === s)) s = base + k++;
       const aid = uid(); N[aid] = full; A.push([aid, { siglas: s }]);
       guardar('apertura/' + srvSel + '/alumnos/' + aid, { siglas: s, curso: x.curso }); nuevos++;
     });
     try { localStorage.setItem(AKEY(srvSel), JSON.stringify(N)); } catch (e) { }
-    $('dlg').close(); toast(nuevos + ' añadidos' + (ya ? ', ' + ya + ' ya estaban' : '')); render();
+    $('dlg').close(); toast(nuevos + ' añadidos' + (ya ? ', ' + ya + ' ya estaban' : '') + (fuera ? ', ' + fuera + ' de baja en Séneca (no se añaden)' : '')); render();
   };
+}
+// Curso tal como lo da Séneca («5º de Educ. Prima.», «Tres Años», «F.B.O. 8 Años (Autistas)»)
+function cursoSeneca(t) {
+  t = String(t || ''); let m = t.match(/([1-6])\s*º\s*de\s*Educ/i); if (m) return m[1] + '.º';
+  m = t.match(/\b(Tres|Cuatro|Cinco)\s+Años/i); if (m) return { tres: 3, cuatro: 4, cinco: 5 }[m[1].toLowerCase()] + ' años';
+  if (/F\.?B\.?O|Autis/i.test(t)) return 'Aula TEA'; return '';
 }
 function dlgNuevoApt() {
   $('dlgIn').innerHTML = '<h2>➕ Añadir a ' + esc(SRV[srvSel].n.toLowerCase()) + '</h2><label>Apellidos</label><input id="naAp"><label>Nombre</label><input id="naNo"><label>Curso</label><input id="naCu" placeholder="Ej.: 2.º">' +
