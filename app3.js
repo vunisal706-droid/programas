@@ -154,23 +154,20 @@ function dlgProg() {
   const g = D.grupos[grupoSel], P = Object.assign(progPorDefecto(g), g.prog || {}), A = Object.entries(g.alumnos || {});
   $('dlgIn').innerHTML = '<h2>Programación · ' + esc(g.nombre) + '</h2><p class="small muted">Viene con una propuesta según lo que piden las Instrucciones (Anexo III) y la lista de cotejo. Cámbiala lo que quieras: se guarda para el grupo.</p>' +
     PROG_CAMPOS.map(([k, t]) => '<label>' + esc(t) + '</label><textarea id="pg_' + k + '" rows="4">' + esc(P[k] || '') + '</textarea>').join('') +
-    (A.length ? '<label>Objetivos individuales de cada alumno/a</label>' + A.map(([aid, a]) => '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><b style="min-width:60px">' + esc(a.siglas) + '</b><input id="pgi_' + aid + '" value="' + esc((P.ind || {})[aid] || '') + '" placeholder="Ej.: leer con fluidez textos de su nivel; resolver problemas de dos pasos"></div>').join('') : '') +
     '<div class="pie"><button class="btn sec" id="pgC">Cancelar</button><button class="btn" id="pgOk">Guardar y generar PDF</button></div>';
   $('dlg').showModal();
   $('pgC').onclick = () => $('dlg').close();
   $('pgOk').onclick = () => {
     const v = {}; PROG_CAMPOS.forEach(([k]) => v[k] = $('pg_' + k).value.trim());
-    v.ind = {}; A.forEach(([aid]) => { const x = $('pgi_' + aid).value.trim(); if (x) v.ind[aid] = x; });
     guardar('grupos/' + grupoSel + '/prog', v); $('dlg').close(); docProg(grupoSel, v); render();
   };
 }
-function docProg(gid, P) {
+function docProg(gid, P, firma) {
   const g = D.grupos[gid], A = Object.entries(g.alumnos || {}), lista = t => '<ul style="margin:4px 0 10px 20px">' + String(t || '').split('\n').filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   abrirAnexo(g.nombre + ' - Programación', ['<h1>PROGRAMACIÓN DEL GRUPO DE ACOMPAÑAMIENTO ESCOLAR «' + esc(g.nombre.toUpperCase()) + '»<br>PROGRAMA DE REFUERZO, ORIENTACIÓN Y APOYO (PROA ANDALUCÍA) · CURSO ' + CURSO.replace('-', '/20') + '</h1>' +
     '<table><colgroup><col style="width:30%"><col></colgroup><tr><td class="et">CENTRO</td><td>CEIP Capitulaciones (Santa Fe) · código 18008853</td></tr><tr><td class="et">GRUPO</td><td>' + esc(g.nombre) + ' · ' + esc(ACT[g.act] || '') + ' · ' + (g.mod === 'A' ? 'Modalidad A (mentor/a)' : 'Modalidad B (profesorado)') + '</td></tr><tr><td class="et">MENTOR/A O PROFESOR/A</td><td>' + esc(g.docente || '') + '</td></tr><tr><td class="et">HORARIO</td><td>' + esc(diasTxt(g)) + ', de ' + esc(g.hi || '16:00') + ' a ' + esc(g.hf || '18:00') + ' · del ' + fechaAnexo(g.inicio || (startY(CURSO) + '-10-26')) + ' al 31/05/' + (startY(CURSO) + 1) + '</td></tr><tr><td class="et">ALUMNADO</td><td>' + A.length + ' alumnos/as de ' + esc(CURSO_G(g)) + ' de Educación Primaria</td></tr></table>' +
     PROG_CAMPOS.map(([k, t], i) => '<p class="b">' + (i + 1) + '. ' + esc(t.toUpperCase()) + '</p>' + lista(P[k])).join('') +
-    (A.length ? '<p class="b">' + (PROG_CAMPOS.length + 1) + '. OBJETIVOS INDIVIDUALES</p><table><tr><th style="text-align:left;width:35%">Alumno/a</th><th style="text-align:left">Objetivos</th></tr>' + A.map(([aid, a]) => '<tr><td>' + esc(nombreDe(gid, aid, a)) + '</td><td>' + esc((P.ind || {})[aid] || '') + '</td></tr>').join('') + '</table>' : '') +
-    tempoProg(g) + '<p class="lugar">En Santa Fe, a ' + fLarga(hoyIso()) + '.</p><table style="border:0"><tr><td style="border:0;text-align:center">El mentor/a o profesor/a<br>' + (firmaGrupo(gid) ? '<img src="' + firmaGrupo(gid) + '" style="height:46px">' : '<br><br>') + '<br>Fdo.: ' + esc(g.docente || '') + '</td><td style="border:0;text-align:center">Vº Bº El coordinador del Programa<br><br><br>Fdo.: ' + DIRECTOR + '</td></tr></table>']);
+    tempoProg(g) + '<p class="lugar">En Santa Fe, a ' + fLarga(hoyIso()) + '.</p><p class="firma" style="text-align:center">El Director<br>' + (firma ? '<img src="' + firma + '" style="height:46px">' : '<br><br>') + '<br>Fdo.: ' + DIRECTOR + '</p>']);
 }
 // Acta de selección (Anexo XVI)
 const COMISION_DEF = { je: 'María Rodríguez Rodríguez', co: 'Víctor Manuel Única Salas', ciclos: 'Silvia Tatiana Tortosa Espínola (2.º ciclo) y Manuel Lupión Puente (3.er ciclo); María Noelia Sáez Guerrero (Equipo de Orientación)', eoe: 'Bianca Ruiz Muñoz' };

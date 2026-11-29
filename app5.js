@@ -52,7 +52,7 @@ function tempoProg(g) {
 function firmaGrupo(gid) { const f = (((D.informes || {})[gid] || {})._firma) || ''; return f || (esMonitor() ? (localStorage.getItem('programas-firma-mia') || '') : ''); }
 function rFirmaMon() {
   const f = firmaGrupo(grupoSel);
-  return '<div class="card"><div class="card-h"><h2>✍️ Mi firma</h2></div><p class="small muted">Fírmala una vez con el dedo. Sale sola en tus hojas del mes, el informe trimestral y la programación.</p>' +
+  return '<div class="card"><div class="card-h"><h2>✍️ Mi firma</h2></div><p class="small muted">Fírmala una vez con el dedo. Sale sola en tus hojas del mes y el informe trimestral.</p>' +
     (f ? '<img src="' + f + '" alt="Tu firma" style="height:60px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:4px"><br>' : '') +
     '<button class="btn' + (f ? ' sec' : '') + ' peq" data-acc="firmaMon">' + (f ? 'Cambiar mi firma' : 'Firmar ahora') + '</button></div>';
 }
@@ -111,7 +111,7 @@ function rProgEquipo(g) {
   return '<div class="card"><div class="card-h"><h2>📘 Programación</h2>' + (P ? '<button class="btn sec peq" data-acc="verProg">📄 Completa en PDF</button>' : '') + '</div>' +
     '<p class="small muted">Saberes básicos que se trabajan cada trimestre en ' + cursoNum(g) + '.º. Úsalos para preparar las sesiones.</p>' +
     [1, 2, 3].map(t => { const S = saberes(g, t); return '<details' + (t === tri ? ' open' : '') + '><summary>' + t + '.º trimestre' + (t === tri ? ' · ahora' : '') + '</summary><div class="g2"><div><b class="small">' + AREAS_XV[0] + '</b>' + lista(S[0]) + '</div><div><b class="small">' + AREAS_XV[1] + '</b>' + lista(S[1]) + '</div></div></details>'; }).join('') +
-    (P && P.ind && Object.keys(P.ind).length ? '<details><summary>Objetivos de cada alumno/a</summary><ul style="margin:4px 0 8px 20px">' + Object.entries(P.ind).map(([aid, t]) => '<li><b>' + esc((g.alumnos || {})[aid] ? nombreDe(grupoSel, aid, g.alumnos[aid]) : '') + ':</b> ' + esc(t) + '</li>').join('') + '</ul></details>' : '') + '</div>';
+'</div>';
 }
 
 // ─── Reuniones quincenales: todas las fechas; al tocar una se entra a escribir en la reunión ───

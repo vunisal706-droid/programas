@@ -29,10 +29,11 @@ const _docXFirmado = docXFirmado, _docXIIFirmado = docXIIFirmado;
 docXFirmado = (gid, mes, R) => firmarAhora('Anexo X · hoja de firma del mes', url => _docXFirmado(gid, mes, Object.assign({}, R, { firma: url })));
 docXIIFirmado = (gid, mes, R) => firmarAhora('Anexo XII · ausencias del mes', url => _docXIIFirmado(gid, mes, Object.assign({}, R, { firma: url })));
 
-// Informe trimestral (Anexo XV) y programación: firma el monitor/a al generarlos
+// Informe trimestral (Anexo XV): firma el monitor/a al generarlo
 const _docAnexoXV = docAnexoXV, _docProg = docProg;
 docAnexoXV = (...a) => esMonitor() ? firmarAhora('Anexo XV · informe trimestral', () => _docAnexoXV(...a)) : _docAnexoXV(...a);
-docProg = (...a) => esMonitor() ? firmarAhora('Programación del grupo', () => _docProg(...a)) : _docProg(...a);
+// La programación la firma el Director (no la monitora)
+docProg = (gid, P) => esMonitor() ? _docProg(gid, P) : firmarAhora('Programación del grupo · firma del Director', url => _docProg(gid, P, url));
 
 // La ventana de las hojas del mes ya no lleva recuadro de firma
 const _dlgRellenar = dlgRellenar;
@@ -77,7 +78,7 @@ function limpiarFirmas() {
 }
 rFirmaMon = function () {
   limpiarFirmas();
-  return '<div class="card"><div class="card-h"><h2>✍️ Firma</h2></div><p class="small muted">Cada documento se firma <b>en el momento</b>: al descargar la hoja del mes, el informe trimestral o la programación, te pedirá tu firma con el dedo. No se guarda ninguna firma.</p></div>';
+  return '<div class="card"><div class="card-h"><h2>✍️ Firma</h2></div><p class="small muted">Cada documento se firma <b>en el momento</b>: al descargar la hoja del mes o el informe trimestral, te pedirá tu firma con el dedo. No se guarda ninguna firma.</p></div>';
 };
 
 // ─── Instalar «Programas» como app propia ───
