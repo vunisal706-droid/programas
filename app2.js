@@ -199,11 +199,34 @@ function docMemPP() {
     '<h2>6. Valoración global</h2><p>' + txt(M().pp_val) + '</p><h2>7. Propuestas de mejora</h2><p>' + txt(M().pp_mej) + '</p>' +
     '<p style="margin-top:40px">En Santa Fe, a ____ de ____________ de ' + (startY(CURSO) + 1) + '.</p><p style="margin-top:50px">El director: Víctor Manuel Única Salas</p>', 'PROA+');
 }
+function datosAcompTri(tri) {
+  const G = Object.entries(D.grupos || {}); let imp = 0, noImp = 0, horas = 0, P = 0, tot = 0, euros = 0;
+  const filas = G.map(([gid, g]) => {
+    let gi = 0, gh = 0, gn = 0;
+    Object.entries((D.sesiones || {})[gid] || {}).forEach(([f, s]) => { if (triDe(f) !== tri) return; if (s.impartida) { gi++; gh += +s.horas || 0; Object.values(s.asist || {}).forEach(v => { tot++; if (v === 'P') P++; }); } else gn++; });
+    imp += gi; noImp += gn; horas += gh; euros += gh * EUROS[g.mod || 'B'];
+    if (!gi && !gn) return null;
+    return [esc(g.nombre), esc(g.docente || ''), gi, gn, gh + ' h', eur(gh * EUROS[g.mod || 'B'])];
+  }).filter(Boolean);
+  return { filas, imp, noImp, horas, euros, asis: tot ? Math.round(100 * P / tot) : 0 };
+}
 function docCert() {
   const A = datosAcomp();
-  abrirDoc('PROA Andalucía · Resumen de horas para la certificación', '<p>Periodo del programa: 13/10/' + startY(CURSO) + ' – 31/05/' + (startY(CURSO) + 1) + '. Solo se certifican las horas efectivamente impartidas.</p>' +
+  const y = startY(CURSO), y1 = y + 1;
+  const TRI_LABEL = ['1.er trimestre (13/10/' + y + ' – 22/12/' + y + ')', '2.º trimestre (07/01/' + y1 + ' – 19/03/' + y1 + ')', '3.er trimestre (29/03/' + y1 + ' – 31/05/' + y1 + ')'];
+  let htmlTri = '';
+  [1, 2, 3].forEach((t, i) => {
+    const T = datosAcompTri(t);
+    htmlTri += '<h3>' + TRI_LABEL[i] + '</h3>';
+    if (!T.filas.length) { htmlTri += '<p><i>Sin sesiones registradas en este trimestre.</i></p>'; return; }
+    htmlTri += tabla(['Grupo', 'Docente / mentor', 'Sesiones', 'No impartidas', 'Horas', 'Importe'], T.filas) +
+      tabla(['Total', 'Valor'], [['Horas impartidas', T.horas + ' h'], ['Importe', eur(T.euros)], ['Asistencia media', T.asis + ' %']]);
+  });
+  abrirDoc('PROA Andalucía · Resumen de horas para la certificación', '<p>Periodo del programa: 13/10/' + y + ' – 31/05/' + y1 + '. Solo se certifican las horas efectivamente impartidas.</p>' +
+    '<h2>Resumen general</h2>' +
     tabla(['Grupo', 'Actuación', 'Docente / mentor', 'Alumnado', 'Sesiones', 'No impartidas', 'Horas', 'Importe'], A.filas) +
     tabla(['Total', 'Valor'], [['Horas impartidas', A.horas + ' h'], ['Importe', eur(A.euros)], ['Asistencia media del alumnado', A.asis + ' %'], ['Reuniones quincenales con tutores', A.quinc], ['Citas con familias', A.fam]]) +
+    '<h2>Desglose por trimestres</h2>' + htmlTri +
     '<p><i>Comprobad que coincide con lo grabado en «Usos del servicio» de Séneca antes de certificar.</i></p>', 'PROA');
 }
 function docAuto() {
