@@ -66,7 +66,7 @@ const _rSesiones9 = rSesiones; rSesiones = (g, selMes) => rAsistencia(g, selMes)
 
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-copiar9]');
-  if (c) { const t = c.dataset.copiar9 === '__MARC__' ? codigoMarcAsis() : c.dataset.copiar9 === '__MARCAPT__' ? codigoMarcApt() : c.dataset.copiar9, msg = c.dataset.msg;
+  if (c) { const t = c.dataset.copiar9 === '__MARC__' ? codigoMarcAsis() : c.dataset.copiar9, msg = c.dataset.msg;
     if (!t.trim()) { toast('No hay días del alumnado guardados este mes en este grupo. Pulsa ✏️ Editar, marca los días y pulsa «Guardar asistencia».', 'err'); return; } (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg || (t.startsWith('javascript:') ? 'Código copiado' : 'Copiado: ' + t))).catch(() => toast('No se pudo copiar: selecciona y copia ' + t, 'err')); return; }
   const b = e.target.closest('[data-acc9]'); if (!b) return;
   ({ todo: asisTodo, editar: asisEditar }[b.dataset.acc9] || (() => { }))(b.dataset.gid);
@@ -149,51 +149,3 @@ function bloqueMarcAsis() {
 const txtAlumnado = (g, X) => Object.entries(g.alumnos || {}).filter(([aid]) => fmtSen((X.alu || {})[aid])).map(([aid, a]) => a.siglas + '\t' + fmtSen(X.alu[aid])).join('\n');
 const botonesCopia = (g, X) => X ? '<button class="btn sec peq" data-copiar9="' + esc(txtAlumnado(g, X)) + '" data-msg="Alumnado copiado: pulsa el favorito en Séneca">📋 Copiar alumnado</button> <button class="btn sec peq" data-copiar9="' + fmtSen(X.doc) + '" data-msg="Profesor/a copiado: pulsa el favorito en Séneca">📋 Copiar profesor/a</button>' : '';
 
-// ─── Favorito «Pegar comedor/aula matinal en Séneca» (Plan de Apertura · Usos del servicio) ───
-// Lista «Nombre<TAB>días» → rellena a cada alumno/a. Una sola línea de días → la pone en la casilla pinchada o, si no hay ninguna, a todo el alumnado de la página.
-function _marcApt() {(async () => {
-  const ds = [document]; document.querySelectorAll('iframe,frame').forEach(f => { try { if (f.contentDocument) ds.push(f.contentDocument); } catch (e) { } });
-  const doc = ds.find(d => d.querySelector('input[id^="PERIODO_"]'));
-  if (!doc) { alert('Abre antes en Séneca el comedor o el aula matinal → «Usos del servicio» y elige el mes.'); return; }
-  const P = ['de', 'del', 'la', 'las', 'los', 'y', 'da', 'di'];
-  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const sig = t => { const [ap, no] = t.split(',').map(x => (x || '').trim()); return (no + ' ' + ap).split(/\s+/).filter(p => p && !P.includes(p.toLowerCase())).map(p => p[0]).join(''); };
-  const put = (e, v) => { e.focus(); e.value = v; ['input', 'change', 'keyup', 'blur'].forEach(x => e.dispatchEvent(new Event(x, { bubbles: true }))); };
-  const filas = [...doc.querySelectorAll('input[id^="PERIODO_"]')].filter(e => !/EMPLEADO/.test(e.id));
-  const run = t => {
-    const L = String(t || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    if (!L.length) { alert('El portapapeles está vacío. Pulsa antes «Copiar alumnado» en Programas del cole.'); return; }
-    if (L.length === 1 && /^[\d,\s-]+$/.test(L[0])) {
-      const v = L[0].replace(/\s/g, ''), act = doc.activeElement;
-      if (act && filas.includes(act)) { put(act, v); alert('Días pegados en esa casilla: ' + v + '\n\nRevisa y pulsa Guardar.'); return; }
-      if (!confirm('Has copiado solo días (' + v + ').\n\n¿Los pongo a TODO el alumnado de esta página (' + filas.length + ')?')) return;
-      filas.forEach(e => put(e, v)); alert(filas.length + ' alumnos/as rellenados con ' + v + '.\n\nRevisa y pulsa Guardar.'); return;
-    }
-    const M = {}; L.forEach(l => { const m = l.split('\t'); if (m.length > 1) M[norm(m[0])] = m[1].replace(/\s/g, ''); });
-    const K = Object.keys(M).sort((x, y) => y.length - x.length), usadas = new Set();
-    let n = 0; const sin = [];
-    filas.forEach(e => {
-      const tr = e.closest('tr') || e.parentElement.parentElement, txt = (tr.textContent || '').replace(/\s+/g, ' ').trim();
-      const nom = txt.replace(/\s+(Tres|Cuatro|Cinco|Seis)\s+A[ñn]os.*$/i, '').replace(/\s+\d.*$/, '').trim(), tn = norm(txt);
-      const k = K.find(x => x.length > 4 && tn.startsWith(x)) || (M[norm(sig(nom))] !== undefined ? norm(sig(nom)) : null);
-      if (k) { put(e, M[k]); usadas.add(k); n++; } else sin.push(nom);
-    });
-    const fuera = L.map(l => l.split('\t')[0]).filter(x => !usadas.has(norm(x)));
-    alert(n + ' de ' + filas.length + ' alumnos/as de esta página rellenados.' + (sin.length ? '\n\nSin usos en la app: ' + sin.join('; ') : '') + (fuera.length ? '\n\nNo están en esta página (si Séneca tiene más páginas, pasa a la siguiente y pulsa otra vez el favorito): ' + fuera.join('; ') : '') + '\n\nRevisa y pulsa Guardar.');
-  };
-  try { run(await navigator.clipboard.readText()); }
-  catch (e) {
-    const a = doc.createElement('textarea'); a.placeholder = 'El navegador no deja leer el portapapeles. Pega aquí con Ctrl+V';
-    a.style.cssText = 'position:fixed;top:20%;left:20%;width:60%;height:40%;z-index:2147483647;font-size:16px;padding:12px;border:4px solid #1f9d55;border-radius:12px';
-    doc.body.appendChild(a); a.focus(); a.addEventListener('paste', () => setTimeout(() => { const v = a.value; a.remove(); run(v); }, 0));
-  }
-})();}
-const codigoMarcApt = () => 'javascript:' + encodeURIComponent('(' + _marcApt.toString() + ')()');
-function bloqueMarcApt() {
-  const href = codigoMarcApt().replace(/"/g, '&quot;');
-  return '<details style="background:#fff7ed;border:2px dashed #f5b97a;border-radius:12px;padding:10px 14px;margin-top:10px"><summary style="cursor:pointer;font-weight:800">📌 Favorito «Pegar comedor/aula matinal en Séneca»</summary>' +
-    '<div class="small" style="line-height:1.6;margin-top:8px"><b>Instalar (una vez en cada ordenador):</b> muestra la barra de favoritos con <b>Ctrl+Mayús+B</b> y <b>arrastra</b> este botón hasta ella. Es distinto del del acompañamiento:' +
-    '<div style="text-align:center;margin:10px 0"><a href="' + href + '" onclick="event.preventDefault();toast(\'Arrástralo a la barra de favoritos, no lo pulses aquí\',\'err\')" style="display:inline-block;background:#c2410c;color:#fff;text-decoration:none;font-weight:800;padding:10px 18px;border-radius:12px;cursor:grab">🍽️ Pegar comedor/aula matinal en Séneca</a></div>' +
-    '¿No te deja arrastrar? <button class="btn sec peq" data-copiar9="__MARCAPT__">Copiar código</button> y en Séneca: <b>Ctrl+D</b> → nombre «Pegar comedor/aula matinal en Séneca» → <b>Más…</b> → pega el código en la URL → Guardar.' +
-    '<p style="margin-top:6px"><b>Usar:</b> en Séneca abre comedor o aula matinal → <b>Usos del servicio</b> → elige el mes. Aquí pulsa <b>📋 Copiar alumnado</b> y en Séneca pulsa el favorito: se rellenan todos. Si Séneca reparte el alumnado en varias páginas, pasa de página y pulsa otra vez el favorito. Revisa y guarda.</p></div></details>';
-}
