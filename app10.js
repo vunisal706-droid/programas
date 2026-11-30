@@ -116,14 +116,14 @@ function rAptMes(A) {
   if (!pasados.length) return h + '<p class="small muted">Este mes todavía no hay usos registrados.</p></div>';
   const todos = fmtSen(pasados.map(f => +f.slice(8))), iguales = A.every(([aid]) => fmtSen(usos(aid)) === todos);
   if (!esMon()) h += iguales ? '<div class="aviso verde">Todos vinieron todos los días: en «Usos del servicio» pega <b>' + todos + '</b> y pulsa «Aplicar a todos/as los/as alumnos/as de esta página».</div>'
-    : '<div class="aviso">Hay alumnos/as que faltaron algún día: usa «Copiar alumnado» y el favorito, o pega a cada uno su línea.</div>';
+    : '<div class="aviso">Hay alumnos/as que faltaron algún día: usa «Copiar alumnado» y el favorito de comedor/aula matinal, o pega a cada uno su línea.</div>';
   h += '<div class="tabla"><table><tr><th>Alumno/a</th><th>Días que vino (formato Séneca)</th><th>N.º de usos</th><th></th></tr>' + A.map(([aid, a, nm]) => {
     const t = fmtSen(usos(aid));
     return '<tr><td>' + esc(nm || a.siglas) + '</td><td><b style="letter-spacing:.5px">' + (t || '<span class="muted">ninguno</span>') + '</b></td><td class="c">' + usos(aid).length + '</td><td>' + (t && !esMon() ? '<button class="btn sec peq" data-copiar9="' + t + '">📋 Copiar</button>' : '') + '</td></tr>';
   }).join('') + '</table></div>';
   if (!esMon()) {
     const txt = A.filter(([aid]) => usos(aid).length).map(([aid, a, nm]) => (nm || a.siglas) + '\t' + fmtSen(usos(aid))).join('\n');
-    h += '<div style="margin-top:8px"><b>Del tirón:</b> <button class="btn sec peq" data-copiar9="' + esc(txt) + '" data-msg="Alumnado copiado: pulsa el favorito en Séneca">📋 Copiar alumnado</button> <button class="btn sec peq" data-copiar9="' + todos + '" data-msg="Días copiados">📋 Copiar días del servicio</button></div>' + bloqueMarcAsis();
+    h += '<div style="margin-top:8px"><b>Del tirón:</b> <button class="btn sec peq" data-copiar9="' + esc(txt) + '" data-msg="Alumnado copiado: pulsa el favorito en Séneca">📋 Copiar alumnado</button> <button class="btn sec peq" data-copiar9="' + todos + '" data-msg="Días copiados">📋 Copiar días del servicio</button></div>' + bloqueMarcApt();
   }
   return h + '</div>';
 }
