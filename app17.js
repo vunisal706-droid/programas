@@ -22,7 +22,7 @@
     ordenados().forEach(([gid, g]) => {
       const h = hojaNube(gid, mes);
       if (h && Object.keys(h.dias || {}).length) {
-        const R = () => ({ dias: JSON.parse(JSON.stringify(h.dias || {})), firma: '' });
+        const R = () => { const dias = JSON.parse(JSON.stringify(h.dias || {})); Object.values(dias).forEach(x => { x.aus = x.aus || []; }); return { dias, firma: '' }; };   // la nube no guarda listas vacías
         fns.push(conFecha(() => _docXFirmado(gid, mes, R())), conFecha(() => _docXIIFirmado(gid, mes, R())));
         incl.push(g.nombre);
       } else if (sesionesMes(gid, mes)) {
@@ -35,7 +35,10 @@
 
   function tarjeta() {
     const meses = mesesProg();
-    if (!mesTodos || !meses.includes(mesTodos)) mesTodos = mesResumen && meses.includes(mesResumen) ? mesResumen : (meses.includes(hoyIso().slice(0, 7)) ? hoyIso().slice(0, 7) : meses[0]);
+    if (!mesTodos || !meses.includes(mesTodos)) {   // por defecto, el último mes con sesiones guardadas hasta hoy
+      const hasta = meses.filter(m => m <= hoyIso().slice(0, 7));
+      mesTodos = hasta.slice().reverse().find(m => documentos(m).incl.length) || hasta[hasta.length - 1] || meses[0];
+    }
     const { incl, fuera } = documentos(mesTodos);
     const sel = '<select id="mesTodos17" style="width:auto;font-weight:700">' + meses.map(m => '<option value="' + m + '"' + (m === mesTodos ? ' selected' : '') + '>' + MESES[+m.slice(5) - 1] + ' ' + m.slice(0, 4) + '</option>').join('') + '</select>';
     return '<div class="card" style="border:0;background:linear-gradient(135deg,#fff7ed 0%,#fdf2f8 50%,#eff6ff 100%);box-shadow:0 4px 18px rgba(236,72,153,.15)">' +

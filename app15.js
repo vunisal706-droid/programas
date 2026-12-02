@@ -34,7 +34,7 @@
 
   // ── Coordinación: ver y descargar los anexos de todos los grupos ──
   const ordenados = () => Object.entries(D.grupos || {}).sort((a, b) => ordGrupo(a[1]) - ordGrupo(b[1]) || (a[1].nombre || '').localeCompare(b[1].nombre || ''));
-  const R15 = (gid, mes) => { const h = hojaNube(gid, mes); return h ? { dias: JSON.parse(JSON.stringify(h.dias || {})), firma: '' } : null; };
+  const R15 = (gid, mes) => { const h = hojaNube(gid, mes); if (!h) return null; const dias = JSON.parse(JSON.stringify(h.dias || {})); Object.values(dias).forEach(x => { x.aus = x.aus || []; }); return { dias, firma: '' }; };   // la nube no guarda listas vacías
   const nomPdf = (g, mes) => (g.nombre + ' - Anexos X y XII - ' + MESES[+mes.slice(5) - 1] + ' ' + mes.slice(0, 4)).replace(/[\\/:*?"<>|]/g, '') + '.pdf';
   const pdfDe = (gid, mes) => { const R = R15(gid, mes); return window.anexosAPdf([() => _docXFirmado(gid, mes, R), () => _docXIIFirmado(gid, mes, R)]); };
   const bajar = (blob, nombre) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
