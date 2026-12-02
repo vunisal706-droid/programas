@@ -3,7 +3,7 @@
 // si no (p. ej. Sexto), salen con las sesiones y faltas guardadas en la app, para firmar a mano.
 'use strict';
 (function () {
-  let mesTodos = null, fechaTodos = hoyIso();
+  let mesTodos = null, elegido = false, fechaTodos = hoyIso();
   const hojaNube = (gid, mes) => ((((D.informes || {})[gid] || {})._hoja || {})[mes]) || null;
   const ordenados = () => Object.entries(D.grupos || {}).sort((a, b) => ordGrupo(a[1]) - ordGrupo(b[1]) || (a[1].nombre || '').localeCompare(b[1].nombre || ''));
   const sesionesMes = (gid, mes) => Object.entries((D.sesiones || {})[gid] || {}).filter(([f, x]) => f.startsWith(mes) && x.impartida).length;
@@ -35,7 +35,7 @@
 
   function tarjeta() {
     const meses = mesesProg();
-    if (!mesTodos || !meses.includes(mesTodos)) {   // por defecto, el último mes con sesiones guardadas hasta hoy
+    if (!elegido || !meses.includes(mesTodos)) {   // por defecto, el último mes con sesiones guardadas hasta hoy
       const hasta = meses.filter(m => m <= hoyIso().slice(0, 7));
       mesTodos = hasta.slice().reverse().find(m => documentos(m).incl.length) || hasta[hasta.length - 1] || meses[0];
     }
@@ -61,7 +61,7 @@
   };
 
   document.addEventListener('change', e => {
-    if (e.target.id === 'mesTodos17') { mesTodos = e.target.value; render(); }
+    if (e.target.id === 'mesTodos17') { mesTodos = e.target.value; elegido = true; render(); }
     if (e.target.id === 'fechaTodos17') fechaTodos = e.target.value;
   });
   document.addEventListener('click', async e => {
