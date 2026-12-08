@@ -4,12 +4,12 @@
 'use strict';
 const SRV = { comedor: { n: 'Comedor', e: '🍽️' }, matinal: { n: 'Aula matinal', e: '☀️' } };
 let gridX = 0, gridY = 0, modoApt = 'dia', srvSel = 'comedor', fechaApt = hoyIso(), mesApt = hoyIso().slice(0, 7);
-PERFILES.sandra.apertura = true;
-PERFILES.mercedes = { nombre: 'Mercedes', emoji: '🧑‍🍳', idea: 'proa.mercedes', rol: 'Monitora (Comedor y Aula matinal)', mon: true, apertura: true, soloApt: true, prog: [] };
+// Quién pasa lista lo asigna Dirección (apertura/_resp, ver app18.js)
+PERFILES.mercedes = { nombre: 'Mercedes', emoji: '🧑‍🍳', idea: 'proa.mercedes', rol: 'Monitora (Comedor y Aula matinal)', mon: true, apertura: false, soloApt: true, prog: [] };
 // Plan de Apertura como opción más en la pantalla de entrada
 PROG.APT = { n: 'Plan de Apertura', cls: 'APT', e: '🏫' }; PROG_DESC.APT = 'Usos del comedor y del aula matinal';
-['victor', 'maria', 'encarna', 'sandra', 'mercedes'].forEach(k => PERFILES[k].prog.push('APT'));
-pintarPerfiles();   // Sandra pasa lista del comedor y del aula matinal
+['victor', 'maria', 'encarna', 'mercedes'].forEach(k => PERFILES[k].prog.push('APT'));
+pintarPerfiles();
 const puedeApt = () => !esMon() || !!(PERFILES[PERFIL] || {}).apertura;
 
 const AKEY = s => 'programas-nombres-apertura-' + s;
@@ -233,18 +233,21 @@ document.addEventListener('change', e => {
   if (e.target.id === 'mesApt') { mesApt = e.target.value; render(); }
 });
 
-// Datos: los monitores con acceso también escuchan «apertura»
+// Datos: los monitores escuchan «apertura» para saber si tienen asignado pasar lista
 const _conectarMon10 = conectarMon;
 conectarMon = function () {
-  if ((PERFILES[PERFIL] || {}).soloApt) { refsMon.forEach(r => r.off()); refsMon = []; } else _conectarMon10();
-  if (!puedeApt()) return;
+  const p = PERFILES[PERFIL] || {};
+  if (p.soloApt) { refsMon.forEach(r => r.off()); refsMon = []; } else _conectarMon10();
+  syncResp();
+  if (!p.mon) return;
   const r = db.ref(BASE + '/apertura'); refsMon.push(r);
-  r.on('value', s => { window.aptSinPermiso = false; D.apertura = s.val() || {}; cachear(); if (!editando()) render(); }, e => { console.warn(e); window.aptSinPermiso = true; render(); toast('Sin permiso para el Plan de Apertura. Avisa a dirección.', 'err'); });
+  r.on('value', s => { window.aptSinPermiso = false; D.apertura = s.val() || {}; syncResp(true); cachear(); if (!editando()) render(); },
+    e => { console.warn(e); D.apertura = {}; syncResp(true); window.aptSinPermiso = !!p.soloApt; cachear(); render(); });
 };
-// Pestaña visible para Sandra
+// Pestaña visible para quien tenga asignado el Plan de Apertura
 const _abrir10 = abrir;
 abrir = function (p) {
   _abrir10(p); document.body.classList.toggle('apt', !!(PERFILES[p] || {}).apertura); document.body.classList.toggle('soloapt', !!(PERFILES[p] || {}).soloApt);
   if ((PERFILES[p] || {}).soloApt && progAcc !== 'APT') { progAcc = 'APT'; }
-  if (progAcc === 'APT' && puedeApt()) { if (esMon()) $('tituloApp').innerHTML = 'Plan de Apertura<small>Usos del servicio · ' + esc(PERFILES[p].nombre) + '</small>'; irA('apertura'); }
+  if (progAcc === 'APT' && (puedeApt() || (PERFILES[p] || {}).soloApt)) { if (esMon()) $('tituloApp').innerHTML = 'Plan de Apertura<small>Usos del servicio · ' + esc(PERFILES[p].nombre) + '</small>'; irA('apertura'); }
 };
