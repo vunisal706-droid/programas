@@ -9,7 +9,7 @@ App en `https://vunisal706-droid.github.io/central/programas/`. Usa el proyecto 
 | Sandra | `proa.sandra@capitulaciones.local` | `proa.sandra` |
 | Nuria | `proa.nuria@capitulaciones.local` | `proa.nuria` |
 | Manolo | `proa.manolo@capitulaciones.local` | `proa.manolo` |
-| Esther Ysla (Aula matinal) | `proa.esther@capitulaciones.local` | `proa.esther` |
+| Esther Ysla (Aula matinal) | `proa.estherysla@capitulaciones.local` | `proa.estherysla` |
 | Mercedes | `proa.mercedes@capitulaciones.local` | `proa.mercedes` |
 
 En la app entran con el usuario `proa.sandra`, `proa.nuria` o `proa.manolo`. Cada grupo se asigna a su monitor en «Editar grupo → Acceso a la app».
