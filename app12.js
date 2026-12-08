@@ -12,7 +12,7 @@
       Object.entries(g.alumnos || {}).forEach(([aid, a]) => { if (a.baja) { bajas++; return; } if (N[aid]) { r[aid] = N[aid]; n++; } else sin++; });
       out.grupos[gid] = { nombre: g.nombre, nombres: r };
     });
-    if (p.apertura && typeof SRV !== 'undefined') Object.keys(SRV).forEach(s => {
+    if (p.apertura && typeof SRV !== 'undefined') Object.keys(SRV).filter(s => srvDe(perfil).includes(s)).forEach(s => {
       const N = nomsApt(s), r = {};
       Object.entries(aptDe(s).alumnos || {}).forEach(([aid, a]) => { if (a.baja) { bajas++; return; } if (N[aid]) { r[aid] = N[aid]; n++; } else sin++; });
       out.apertura[s] = r;
@@ -76,7 +76,7 @@
   function faltan() {
     let total = 0, sin = 0;
     Object.entries(D.grupos || {}).filter(([, g]) => !esMon() || miGrupo(g)).forEach(([gid, g]) => { const N = nomsGrupo(gid); Object.entries(g.alumnos || {}).forEach(([aid, a]) => { if (a.baja) return; total++; if (!N[aid]) sin++; }); });
-    if ((!esMon() || (PERFILES[PERFIL] || {}).apertura) && typeof SRV !== 'undefined') Object.keys(SRV).forEach(s => { const N = nomsApt(s); Object.entries(aptDe(s).alumnos || {}).forEach(([aid, a]) => { if (a.baja) return; total++; if (!N[aid]) sin++; }); });
+    if ((!esMon() || (PERFILES[PERFIL] || {}).apertura) && typeof SRV !== 'undefined') misSrv().forEach(s => { const N = nomsApt(s); Object.entries(aptDe(s).alumnos || {}).forEach(([aid, a]) => { if (a.baja) return; total++; if (!N[aid]) sin++; }); });
     return { total, sin };
   }
   function tarjetaCargar() {

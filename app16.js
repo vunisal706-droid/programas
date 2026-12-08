@@ -59,7 +59,7 @@
       if (!(await conseguirLlave())) return;
       const ambitos = [];
       Object.keys(D.grupos || {}).forEach(gid => ambitos.push(['grupos', gid]));
-      if (puedeApt() && typeof SRV !== 'undefined') Object.keys(SRV).forEach(s => ambitos.push(['apertura', s]));
+      if (puedeApt() && typeof SRV !== 'undefined') misSrv().forEach(s => ambitos.push(['apertura', s]));
       for (const [t, id] of ambitos) {
         const n = nodo(t, id); if (!n) continue;
         const kl = claveLoc(t, id), loc = leerLoc(kl), nube = n.nom || {}, al = n.alumnos || {}, w = puedoEscribir(t);
@@ -93,7 +93,7 @@
     const hoy = hoyIso(), L = [];
     const listas = [];
     if (!(PERFILES[PERFIL] || {}).soloApt) Object.entries(D.grupos || {}).filter(([, g]) => miGrupo(g)).forEach(([gid, g]) => listas.push(['g-' + gid, g.nombre || 'Grupo', g.alumnos || {}, leerLoc(claveLoc('grupos', gid))]));
-    if (puedeApt() && typeof SRV !== 'undefined') Object.keys(SRV).forEach(s => { const n = nodo('apertura', s); if (n) listas.push(['a-' + s, SRV[s].n, n.alumnos || {}, leerLoc(claveLoc('apertura', s))]); });
+    if (puedeApt() && typeof SRV !== 'undefined') misSrv().forEach(s => { const n = nodo('apertura', s); if (n) listas.push(['a-' + s, SRV[s].n, n.alumnos || {}, leerLoc(claveLoc('apertura', s))]); });
     listas.forEach(([id, nom, al, N]) => {
       const k = 'programas-visto-' + PERFIL + '-' + CURSO + '-' + id; let visto = null;
       try { visto = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { }

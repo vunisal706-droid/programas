@@ -1,19 +1,23 @@
-// ─── Plan de Apertura: persona que pasa lista del comedor y del aula matinal (la asigna Dirección) ───
-// Nube: apertura/_resp = clave del perfil (p. ej. 'mercedes'). Sin valor = pendiente de asignar.
+// ─── Plan de Apertura: quién pasa lista en cada servicio (lo asigna Dirección) ───
+// Nube: apertura/_resp = { matinal: 'esther', comedor: '' }. Sin valor = pendiente de asignar.
 // Las listas, los días y las bajas no se tocan al cambiar de persona.
 'use strict';
-const respApt = () => ((D.apertura || {})._resp) || '';
+PERFILES.esther = { nombre: 'Esther Ysla', emoji: '🧑‍🏫', idea: 'proa.esther', rol: 'Monitora (Aula matinal)', mon: true, apertura: false, soloApt: true, prog: ['APT'] };
+pintarPerfiles();
+const respApt = () => { const r = (D.apertura || {})._resp; if (!r) return {}; if (typeof r === 'string') return { comedor: r, matinal: r }; return r; };
+const srvDe = k => Object.keys(SRV).filter(s => respApt()[s] === k);
+const misSrv = () => !esMon() ? Object.keys(SRV) : srvDe(PERFIL);
 function syncResp(red) {
-  const r = respApt();
-  Object.entries(PERFILES).forEach(([k, p]) => { if (p.mon) p.apertura = k === r; });
+  Object.entries(PERFILES).forEach(([k, p]) => { if (p.mon) p.apertura = srvDe(k).length > 0; });
   if (!PERFIL) return;
-  const yo = PERFILES[PERFIL] || {};
+  const yo = PERFILES[PERFIL] || {}, mios = misSrv();
   document.body.classList.toggle('apt', !!yo.apertura);
-  // Monitor/a sin el servicio asignado: fuera los nombres del comedor y del aula matinal de este móvil
-  if (red && yo.mon && !yo.apertura) {
-    Object.keys(SRV).forEach(s => { try { localStorage.removeItem(AKEY(s)); } catch (e) { } });
-    ['comedor', 'matinal'].forEach(s => { if (D.apertura && D.apertura[s]) delete D.apertura[s]; });
-  }
+  if (mios.length && !mios.includes(srvSel)) srvSel = mios[0];
+  // Monitor/a: fuera de este móvil lo de los servicios que no tiene asignados
+  if (red && yo.mon) Object.keys(SRV).filter(s => !mios.includes(s)).forEach(s => {
+    try { localStorage.removeItem(AKEY(s)); } catch (e) { }
+    if (D.apertura && D.apertura[s]) delete D.apertura[s];
+  });
   if (yo.mon && !yo.soloApt && !yo.apertura && seccion === 'apertura') irA('acomp');
 }
 const _render18 = render;
@@ -22,21 +26,24 @@ render = function () { syncResp(); return _render18.apply(this, arguments); };
 const _rApt18 = RENDER.apertura;
 RENDER.apertura = function () {
   syncResp();
-  const r = respApt(), P = PERFILES[r];
   if (esMon() && !puedeApt()) return '<div class="card" style="border-left:5px solid #e08a1e"><h2>⏳ Plan de Apertura pendiente de asignar</h2>' +
     '<p>Todavía no tienes asignado pasar lista del comedor ni del aula matinal. Cuando Dirección te lo asigne, aparecerá aquí la lista.</p></div>';
   if (esMon()) return _rApt18();
-  const ops = '<option value="">⏳ Pendiente de asignar</option>' + Object.entries(PERFILES).filter(([, p]) => p.mon)
-    .map(([k, p]) => '<option value="' + k + '"' + (k === r ? ' selected' : '') + '>' + esc(p.emoji + ' ' + p.nombre) + '</option>').join('');
-  const card = '<div class="card" style="border-left:5px solid ' + (P ? 'var(--ok)' : '#e0b100') + '"><div class="card-h"><h2>👤 Quién pasa lista</h2></div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="respApt" style="width:auto;min-width:230px">' + ops + '</select></div>' +
-    (P ? '<p class="small" style="margin-top:8px">✅ <b>' + esc(P.nombre) + '</b> marca las ausencias del comedor y del aula matinal desde su móvil (usuario <b>' + esc(P.idea) + '</b>). Mándale los nombres con «Enviar nombres a las monitoras».</p>'
-      : '<div class="aviso" style="margin-top:8px">Ahora mismo <b>nadie</b> pasa lista desde su móvil. Las listas y los días ya marcados se conservan; mientras tanto puedes marcar tú aquí. Cuando sepas quién coordina, elígela arriba.</div>') + '</div>';
+  const R = respApt();
+  const fila = s => { const P = PERFILES[R[s]];
+    return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0"><b style="min-width:140px">' + SRV[s].e + ' ' + SRV[s].n + '</b>' +
+      '<select data-resp="' + s + '" style="width:auto;min-width:230px"><option value="">⏳ Pendiente de asignar</option>' +
+      Object.entries(PERFILES).filter(([, p]) => p.mon).map(([k, p]) => '<option value="' + k + '"' + (k === R[s] ? ' selected' : '') + '>' + esc(p.emoji + ' ' + p.nombre) + '</option>').join('') + '</select>' +
+      (P ? '<span class="small">✅ usuario <b>' + esc(P.idea) + '</b></span>' : '<span class="small" style="color:#b45309;font-weight:700">Nadie pasa lista desde su móvil</span>') + '</div>'; };
+  const pend = Object.keys(SRV).some(s => !PERFILES[R[s]]);
+  const card = '<div class="card" style="border-left:5px solid ' + (pend ? '#e0b100' : 'var(--ok)') + '"><div class="card-h"><h2>👤 Quién pasa lista</h2></div>' +
+    Object.keys(SRV).map(fila).join('') +
+    '<p class="small muted" style="margin-top:6px">Cada persona solo ve el servicio que tiene asignado. Lo pendiente lo puedes marcar tú aquí; las listas y los días ya marcados se conservan. Mándale los nombres con «Enviar nombres a las monitoras».</p></div>';
   return card + _rApt18();
 };
 document.addEventListener('change', e => {
-  if (e.target.id !== 'respApt' || esMon()) return;
-  const v = e.target.value || null;
-  guardar('apertura/_resp', v); syncResp();
-  toast(v ? 'Plan de Apertura asignado a ' + PERFILES[v].nombre : 'Plan de Apertura pendiente de asignar'); render();
+  const s = e.target.dataset && e.target.dataset.resp; if (!s || esMon()) return;
+  const R = Object.assign({}, respApt()), v = e.target.value; if (v) R[s] = v; else delete R[s];
+  guardar('apertura/_resp', Object.keys(R).length ? R : null); syncResp();
+  toast(SRV[s].n + ': ' + (v ? PERFILES[v].nombre : 'pendiente de asignar')); render();
 });

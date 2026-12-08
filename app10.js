@@ -30,7 +30,7 @@ RENDER.apertura = function () {
   if (!puedeApt()) return '<div class="card"><p>No tienes acceso a esta sección.</p></div>';
   const TODOS = aluApt(srvSel), A = TODOS.filter(([, a]) => activo(a, fechaApt)), ACT = TODOS.filter(([, a]) => !a.baja), BAJ = TODOS.filter(([, a]) => a.baja), dia = (aptDe(srvSel).dias || {})[fechaApt] || {}, pasado = !!dia._ok;
   let h = '<div class="card" style="border-left:5px solid #e08a1e"><div class="card-h"><h2>🏫 Plan de Apertura</h2></div>' +
-    '<div class="chips">' + Object.entries(SRV).map(([k, s]) => '<button class="chip' + (k === srvSel ? ' on' : '') + '" data-apt="srv" data-v="' + k + '" style="font-size:.95rem;padding:9px 16px">' + s.e + ' ' + s.n + '</button>').join('') + '</div>';
+    '<div class="chips">' + Object.entries(SRV).filter(([k]) => misSrv().includes(k)).map(([k, s]) => '<button class="chip' + (k === srvSel ? ' on' : '') + '" data-apt="srv" data-v="' + k + '" style="font-size:.95rem;padding:9px 16px">' + s.e + ' ' + s.n + '</button>').join('') + '</div>';
   h += '<div class="chips">' + [['dia', '📅 Por día'], ['mes', '🗓️ Por mes completo']].map(([k, t]) => '<button class="chip' + (k === modoApt ? ' on' : '') + '" data-apt="modo" data-v="' + k + '">' + t + '</button>').join('') + '</div>';
   if (modoApt === 'mes') { h += rAptGrid(TODOS) + '</div>'; } else {
   // ── Pasar lista del día ──
