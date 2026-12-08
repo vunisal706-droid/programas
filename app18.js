@@ -2,7 +2,7 @@
 // Nube: apertura/_resp = { matinal: 'esther', comedor: '' }. Sin valor = pendiente de asignar.
 // Las listas, los días y las bajas no se tocan al cambiar de persona.
 'use strict';
-PERFILES.esther = { nombre: 'Esther Ysla', emoji: '🧑‍🏫', idea: 'proa.estherysla', rol: 'Monitora (Aula matinal)', mon: true, apertura: false, soloApt: true, prog: ['APT'] };
+PERFILES.esther = { nombre: 'Esther', emoji: '🧑‍🏫', idea: 'proa.estherysla', rol: 'Monitora (Aula matinal)', mon: true, apertura: false, soloApt: true, prog: ['APT'] };
 pintarPerfiles();
 const respApt = () => { const r = (D.apertura || {})._resp; if (!r) return {}; if (typeof r === 'string') return { comedor: r, matinal: r }; return r; };
 const srvDe = k => Object.keys(SRV).filter(s => respApt()[s] === k);
