@@ -3,6 +3,8 @@
 // Las listas, los días y las bajas no se tocan al cambiar de persona.
 'use strict';
 PERFILES.esther = { nombre: 'Esther', emoji: '🧑‍🏫', idea: 'proa.estherysla', rol: 'Monitora (Aula matinal)', mon: true, apertura: false, soloApt: true, prog: ['APT'] };
+// Nuria pasa lista del comedor (dic 2026): también entra por el Plan de Apertura
+if (PERFILES.nuria) { if (!PERFILES.nuria.prog.includes('APT')) PERFILES.nuria.prog.push('APT'); PERFILES.nuria.rol = 'Monitora (Cuarto y Comedor)'; }
 pintarPerfiles();
 const respApt = () => { const r = (D.apertura || {})._resp; if (!r) return {}; if (typeof r === 'string') return { comedor: r, matinal: r }; return r; };
 const srvDe = k => Object.keys(SRV).filter(s => respApt()[s] === k);
