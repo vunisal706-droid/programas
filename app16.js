@@ -81,11 +81,16 @@
     } catch (e) { console.warn('Nombres en la nube:', e); }
     finally {
       enMarcha = false;
-      if (cambio && !editando() && !document.querySelector('dialog[open]')) _render();
+      if (cambio) { if (!editando() && !document.querySelector('dialog[open]')) _render(); else pend = true; }
       if (otraVez) { otraVez = false; programarSync(); }
     }
   }
   function programarSync() { clearTimeout(tmr); tmr = setTimeout(sync, 700); }
+  // Si llegaron nombres con una ventana abierta (p. ej. Novedades), se pintan al cerrarla
+  let pend = false;
+  const pintarPend = () => setTimeout(() => { if (pend && !editando() && !document.querySelector('dialog[open]')) { pend = false; _render(); } }, 50);
+  document.addEventListener('close', pintarPend, true);
+  document.addEventListener('focusout', pintarPend, true);
 
   // ─── Aviso a las monitoras: alumnado nuevo o de baja en sus listas ───
   function avisarCambios() {
