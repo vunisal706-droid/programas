@@ -49,6 +49,10 @@ Los plazos (`plazos.js`) se copian de la Agenda del Equipo Directivo; las palanc
 Quién pasa lista lo elige Dirección en la app («Quién pasa lista», `apertura/_resp`); sin elegir, queda pendiente. Esa persona tiene que estar en esta regla. Añade dentro de `"cursos": { "$c": {` (junto a `"grupos"`, con su coma):
 
 ```json
-"apertura": { ".read": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'proa.mercedes@capitulaciones.local')", ".write": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'proa.mercedes@capitulaciones.local')" }
+"apertura": {
+  ".read":  "auth != null && (auth.token.email === 'proa.nuria@capitulaciones.local' || auth.token.email === 'proa.estherysla@capitulaciones.local' || auth.token.email === 'proa.mercedes@capitulaciones.local')",
+  ".write": "auth != null && (auth.token.email === 'proa.nuria@capitulaciones.local' || auth.token.email === 'proa.estherysla@capitulaciones.local' || auth.token.email === 'proa.mercedes@capitulaciones.local')"
+}
 ```
+(Dirección ya lee y escribe por la regla de `"programas"`. Reglas publicadas así el 9/12/2026: Nuria pasa lista del comedor y Esther del aula matinal.)
 Datos: `apertura/<comedor|matinal>/alumnos` (solo siglas y curso) y `apertura/<servicio>/dias/<fecha>`. Los nombres completos solo en el dispositivo.
