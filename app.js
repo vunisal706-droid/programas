@@ -134,7 +134,7 @@ async function entrar() {
   catch (e) {
     if (e.code === 'auth/network-request-failed') return accError('Sin conexión. Inténtalo de nuevo.');
     if (e.code === 'auth/too-many-requests') return accError('Demasiados intentos. Espera unos minutos.');
-    accError('El usuario no es correcto o la cuenta no está dada de alta.');
+    accError('No se ha podido entrar. Revisa el usuario y la contraseña.');
   }
 }
 function abrir(p) {
@@ -157,7 +157,7 @@ function pintarCursos() {
   $('selCurso').innerHTML = [i - 1, i, i + 1].map(y => { const c = y + '-' + String(y + 1).slice(2); return '<option value="' + c + '"' + (c === CURSO ? ' selected' : '') + '>' + y + '/' + String(y + 1).slice(2) + '</option>'; }).join('');
   $('selCurso').onchange = () => { CURSO = $('selCurso').value; conectar(); };
 }
-function novedades() { if (window._demo) return; const K = esMon() ? 'programas-nov-mon-v35' : 'programas-nov-v62'; const dlgId = esMon() ? 'novMon' : 'novedades'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, 1); } catch (e) { } setTimeout(() => { try { $(dlgId).showModal(); } catch (e) { } }, 500); }
+function novedades() { if (window._demo) return; const K = esMon() ? 'programas-nov-mon-v36' : 'programas-nov-v63'; const dlgId = esMon() ? 'novMon' : 'novedades'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, 1); } catch (e) { } setTimeout(() => { try { $(dlgId).showModal(); } catch (e) { } }, 500); }
 
 // ─── Navegación ───
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) irA(b.dataset.s); };
