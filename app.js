@@ -157,7 +157,7 @@ function pintarCursos() {
   $('selCurso').innerHTML = [i - 1, i, i + 1].map(y => { const c = y + '-' + String(y + 1).slice(2); return '<option value="' + c + '"' + (c === CURSO ? ' selected' : '') + '>' + y + '/' + String(y + 1).slice(2) + '</option>'; }).join('');
   $('selCurso').onchange = () => { CURSO = $('selCurso').value; conectar(); };
 }
-function novedades() { if (window._demo) return; const K = esMon() ? 'programas-nov-mon-v33' : 'programas-nov-v60'; const dlgId = esMon() ? 'novMon' : 'novedades'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, 1); } catch (e) { } setTimeout(() => { try { $(dlgId).showModal(); } catch (e) { } }, 500); }
+function novedades() { if (window._demo) return; const K = esMon() ? 'programas-nov-mon-v34' : 'programas-nov-v61'; const dlgId = esMon() ? 'novMon' : 'novedades'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, 1); } catch (e) { } setTimeout(() => { try { $(dlgId).showModal(); } catch (e) { } }, 500); }
 
 // ─── Navegación ───
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) irA(b.dataset.s); };
@@ -381,12 +381,11 @@ async function cargarReunionesPrevistas() {
   try { cargarCalCole(); for (let i = 0; i < 30 && !(window.CalendarioCole); i++) await new Promise(r => setTimeout(r, 100)); if (window.CalendarioCole && window.CalendarioCole.listo) await Promise.race([window.CalendarioCole.listo, new Promise(r => setTimeout(r, 2500))]); calCole = window.CalendarioCole || calCole; } catch (e) { }
   const y = startY(CURSO), G = Object.entries(D.grupos || {}), out = [];
   const add = r => out.push(Object.assign({ prevista: true, publicar: false, mod: 'Telemática', por: PERFIL }, r));
-  const sinC = f => typeof sinCole === 'function' && sinCole(f);
   // Quincenales acompañante – tutor/a: lunes alternos desde el 9 de noviembre hasta final de mayo
   for (let d = new Date(y, 10, 9, 12); d <= new Date(y + 1, 4, 31, 12); d.setDate(d.getDate() + 14)) {
-    let f = iso(d); if (sinC(f)) { const e = new Date(d); e.setDate(e.getDate() + 1); f = iso(e); }
+    const f = fechaReunion(iso(d));
     G.forEach(([gid, g]) => add({ tipo: 'quincenal', fecha: f, hora: '17:00', grupo: gid, asistentes: (g.docente || 'Monitor/a') + ' y tutor/a de ' + (CURSO_G(g) || g.nombre) + '; coordinación del PROA',
-      acuerdos: '1. Asistencia y puntualidad de la quincena.\n2. Tareas y contenidos de clase que conviene reforzar en el Acompañamiento.\n3. Evolución de cada alumno/a: lectura, cálculo, resolución de problemas y hábitos de trabajo.\n4. Comunicación con las familias (faltas, justificantes, citas).\n5. Acuerdos para la próxima quincena.' }));
+      acuerdos: ORDEN_QUINCENAL }));
   }
   // Reunión informativa con las familias de cada grupo
   G.forEach(([gid, g]) => add({ tipo: 'familia', fecha: y + '-11-05', hora: '16:00', mod: 'Presencial', grupo: gid, asistentes: 'Familias del alumnado de ' + g.nombre + ', ' + (g.docente || 'monitor/a') + ' y coordinación del PROA',

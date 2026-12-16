@@ -40,6 +40,13 @@ label{font-size:.8rem;font-weight:800;color:var(--muted);display:block;margin:8p
 .aviso{background:var(--warn-soft);border-radius:12px;padding:10px 12px;font-size:.88rem;margin-bottom:10px}
 .ok{background:var(--ok-soft)}
 .gente{font-size:.82rem;color:var(--muted)}
+.ops{display:grid;gap:8px;margin:6px 0 8px}
+.ops .fila{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ops .fila>b{flex:0 0 150px;font-size:.88rem}
+.ops button{border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:8px 13px;min-height:40px;font-weight:700;font-size:.88rem;color:var(--text)}
+.ops button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.ops button:disabled{opacity:.6;cursor:default}
+@media(max-width:560px){.ops .fila>b{flex-basis:100%}}
 .guardado{font-size:.75rem;color:var(--ok);font-weight:800;min-height:1em}
 #entrar{max-width:420px;margin:60px auto}
 .tabs{display:none}
@@ -61,7 +68,7 @@ label{font-size:.8rem;font-weight:800;color:var(--muted);display:block;margin:8p
   <div class="tabs"><button class="btn" data-t="puntos">📝 Orden del día</button><button class="btn sec" data-t="chat">💬 Chat</button></div>
   <div class="wrap">
     <div class="card" id="cPuntos">
-      <div class="aviso" id="estado">Escribe en cada punto lo que veas necesario (lo que informas, lo que se acuerda). Se guarda solo y lo ven todos. <b>Esto es lo que irá al acta.</b></div>
+      <div class="aviso" id="estado">Marca las casillas que correspondan y, si hace falta, escribe algo más. Es del grupo en general, sin nombres. Se guarda solo y lo ven todos. <b>Esto es lo que irá al acta.</b></div>
       <div id="puntos"></div>
       <div id="envio" style="border-top:1px solid #edf1f7;padding-top:12px;margin-top:6px"><p class="gente" style="margin-bottom:8px">Cuando hayáis terminado de escribir, una de las dos pulsa este botón. Víctor recibe la reunión y puede descargar el acta.</p><button class="btn" id="bEnviar">📨 Hemos terminado: enviar a Víctor</button></div>
     </div>
@@ -101,21 +108,63 @@ function iniciar() {
   dibujarPuntos();
   R.child('aport').on('value', s => { S.aport = s.val() || {}; otros(); });
   R.child('part').on('value', s => { const v = s.val() || {}, E = v._envio; const p = Object.entries(v).filter(([k]) => k[0] !== '_').map(([, x]) => x); enviada(E); $('gente').textContent = '👥 ' + p.map(x => x.n.split(' ')[0]).join(', '); });
-  R.child('abierta').on('value', s => { const ab = s.val() !== false; $('estado').className = 'aviso' + (ab ? '' : ' ok'); if (!ab) { $('estado').innerHTML = '✅ La coordinación ha cerrado la reunión y ha pasado lo escrito al acta.'; document.querySelectorAll('[data-i]').forEach(t => t.disabled = true); } });
+  R.child('abierta').on('value', s => { const ab = s.val() !== false; $('estado').className = 'aviso' + (ab ? '' : ' ok'); if (!ab) { $('estado').innerHTML = '✅ La coordinación ha cerrado la reunión y ha pasado lo escrito al acta.'; document.querySelectorAll('[data-i],[data-op]').forEach(t => t.disabled = true); } });
   R.child('chat').limitToLast(200).on('value', s => {
     const M = Object.values(s.val() || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)), box = $('msgs'), abajo = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
     box.innerHTML = M.map(m => '<div class="m' + (m.pid === YO.pid ? ' yo' : '') + '"><small>' + esc(m.n) + ' · ' + (m.ts ? new Date(m.ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '') + '</small>' + esc(m.t) + '</div>').join('') || '<p class="gente">Aún no hay mensajes.</p>';
     if (abajo) box.scrollTop = box.scrollHeight;
   });
 }
+// Casillas por punto. «una»: se elige una por fila. «varias»: cada casilla marcada es una línea del acta.
+// Lo marcado se guarda como texto normal, delante de lo que se escriba a mano.
+const NIV = ['Mejora', 'Se mantiene', 'Necesita más refuerzo'];
+const OPC = [
+  { si: /^asistencia/i, filas: [['Asistencia', ['Viene casi todo el grupo', 'Falta parte del grupo', 'Falta mucho alumnado']], ['Puntualidad', ['Llegan a su hora', 'Algunos llegan tarde', 'Suelen llegar tarde']], ['Faltas', ['Justificadas', 'Algunas sin justificar', 'Casi ninguna justificada']]] },
+  { si: /^evoluci[oó]n/i, filas: [['Lectura', NIV], ['Cálculo', NIV], ['Problemas', NIV], ['Hábitos de trabajo', NIV]] },
+  { si: /^acuerdos para la pr[oó]xima/i, varias: ['Seguir como hasta ahora', 'Reforzar la lectura', 'Reforzar el cálculo', 'Reforzar los problemas', 'Trabajar la organización y la agenda', 'El tutor/a pasa las tareas pendientes a la monitora', 'Avisar a las familias de las faltas', 'Pedir los justificantes que faltan'] }
+];
+const opcDe = p => OPC.find(o => o.si.test(p)) || null, SEL = {};
+// Separa lo guardado en casillas marcadas y texto libre
+function leerTexto(p, t) {
+  const o = opcDe(p), sel = {}, libre = [];
+  String(t || '').split('\n').forEach(l => {
+    if (o && o.filas) { const f = o.filas.find(([n, v]) => !sel[n] && v.some(x => l === n + ': ' + x.toLowerCase() + '.')); if (f) { sel[f[0]] = f[1].find(x => l === f[0] + ': ' + x.toLowerCase() + '.'); return; } }
+    if (o && o.varias) { const v = o.varias.find(x => l === x + '.'); if (v && !sel[v]) { sel[v] = true; return; } }
+    libre.push(l);
+  });
+  return { sel, libre: libre.join('\n') };
+}
+function juntarTexto(p, sel, libre) {
+  const o = opcDe(p), L = !o ? [] : o.filas ? o.filas.filter(([n]) => sel[n]).map(([n]) => n + ': ' + sel[n].toLowerCase() + '.') : o.varias.filter(x => sel[x]).map(x => x + '.');
+  return L.concat(libre.trim() ? [libre] : []).join('\n');
+}
+function casillas(p, i) {
+  const o = opcDe(p); if (!o) return '';
+  const b = (n, v, t) => { const on = o.filas ? SEL[i][n] === v : !!SEL[i][v]; return '<button type="button" data-op="' + i + '" data-n="' + esc(n) + '" data-v="' + esc(v) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(t) + '</button>'; };
+  return '<div class="ops">' + (o.filas ? o.filas.map(([n, v]) => '<div class="fila" role="group" aria-label="' + esc(n) + '"><b>' + esc(n) + '</b>' + v.map(x => b(n, x, x)).join('') + '</div>').join('') : '<div class="fila" role="group" aria-label="Acuerdos">' + o.varias.map(x => b('', x, x)).join('') + '</div>') + '</div>';
+}
 function dibujarPuntos() {
   const mio = i => (((S.aport || {})[i] || {})[YO.pid] || {}).t || '';
+  const LIB = (S.puntos || []).map((p, i) => { const x = leerTexto(p, mio(i)); SEL[i] = x.sel; return x.libre; });
   $('puntos').innerHTML = (S.puntos || []).map((p, i) => '<div class="punto"><h3>' + (i + 1) + '. ' + esc(p) + '</h3>' + (S.hints && S.hints[i] ? '<p class="hint">' + esc(S.hints[i]) + '</p>' : '') +
-    '<div id="o' + i + '"></div><label>Lo que escribes tú (' + esc(YO.rol) + ')</label><textarea data-i="' + i + '" placeholder="Escribe aquí lo que informas o lo que se acuerda en este punto">' + esc(mio(i)) + '</textarea><div class="guardado" id="g' + i + '"></div></div>').join('');
-  document.querySelectorAll('[data-i]').forEach(t => t.addEventListener('input', () => {
-    const i = t.dataset.i; clearTimeout(timers[i]); $('g' + i).textContent = '';
-    timers[i] = setTimeout(() => R.child('aport/' + i + '/' + YO.pid).set(t.value.trim() ? { n: YO.n, rol: YO.rol, t: t.value, ts: firebase.database.ServerValue.TIMESTAMP } : null).then(() => $('g' + i).textContent = '✔ Guardado'), 700);
-  }));
+    '<div id="o' + i + '"></div>' + casillas(p, i) + '<label>' + (opcDe(p) ? 'Algo más (opcional)' : 'Lo que escribes tú (' + esc(YO.rol) + ')') + '</label><textarea data-i="' + i + '" placeholder="' + (opcDe(p) ? 'Solo si quieres añadir algo' : 'Escribe aquí lo que informas o lo que se acuerda en este punto') + '">' + esc(LIB[i]) + '</textarea><div class="guardado" id="g' + i + '"></div></div>').join('');
+  document.querySelectorAll('[data-i]').forEach(t => t.addEventListener('input', () => guardarPunto(t.dataset.i, 700)));
+  document.querySelectorAll('[data-op]').forEach(b => b.onclick = () => {
+    const i = b.dataset.op, o = opcDe(S.puntos[i]), { n, v } = b.dataset, s = SEL[i];
+    if (o.filas) s[n] = s[n] === v ? null : v; else s[v] = !s[v];
+    document.querySelectorAll('[data-op="' + i + '"]').forEach(x => { const on = o.filas ? s[x.dataset.n] === x.dataset.v : !!s[x.dataset.v]; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    guardarPunto(i, 250);
+  });
+}
+const PEND = {};
+function guardarPunto(i, ms) {
+  clearTimeout(timers[i]); $('g' + i).textContent = '';
+  PEND[i] = () => {
+    clearTimeout(timers[i]); delete PEND[i];
+    const t = juntarTexto(S.puntos[i], SEL[i], document.querySelector('textarea[data-i="' + i + '"]').value);
+    return R.child('aport/' + i + '/' + YO.pid).set(t.trim() ? { n: YO.n, rol: YO.rol, t, ts: firebase.database.ServerValue.TIMESTAMP } : null).then(() => $('g' + i).textContent = '✔ Guardado').catch(() => $('g' + i).textContent = '⚠️ No se ha guardado. Revisa la conexión.');
+  };
+  timers[i] = setTimeout(PEND[i], ms);
 }
 function otros() {
   (S.puntos || []).forEach((p, i) => { const o = Object.entries((S.aport || {})[i] || {}).filter(([k, v]) => k !== YO.pid && v && v.t); $('o' + i).innerHTML = o.map(([, v]) => '<div class="otro"><b>' + esc(v.rol) + ' · ' + esc(v.n) + ':</b> ' + esc(v.t) + '</div>').join(''); });
@@ -123,9 +172,9 @@ function otros() {
 function enviada(E) {
   if (!E) return;
   $('envio').innerHTML = '<div class="aviso ok">✅ Enviada a Víctor por ' + esc(E.n) + (E.ts ? ' el ' + new Date(E.ts).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '') + '. Ya no hace falta hacer nada más.</div>';
-  document.querySelectorAll('[data-i]').forEach(t => t.disabled = true);
+  document.querySelectorAll('[data-i],[data-op]').forEach(t => t.disabled = true);
 }
-$('bEnviar').onclick = () => { if (!confirm('¿Enviar la reunión a Víctor? Después ya no se podrá cambiar lo escrito.')) return; R.child('part/_envio').set({ n: YO.n, rol: YO.rol, ts: firebase.database.ServerValue.TIMESTAMP }); };
+$('bEnviar').onclick = () => { if (!confirm('¿Enviar la reunión a Víctor? Después ya no se podrá cambiar lo escrito.')) return; Object.values(PEND).forEach(f => f()); R.child('part/_envio').set({ n: YO.n, rol: YO.rol, ts: firebase.database.ServerValue.TIMESTAMP }); };
 function enviar() { const t = $('txt').value.trim(); if (!t) return; R.child('chat').push({ pid: YO.pid, n: YO.n, t, ts: firebase.database.ServerValue.TIMESTAMP }); $('txt').value = ''; }
 $('env').onclick = enviar; $('txt').onkeydown = e => { if (e.key === 'Enter') enviar(); };
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { const c = b.dataset.t === 'chat'; $('cChat').classList.toggle('oc-m', !c); $('cPuntos').classList.toggle('oc-m', c); document.querySelectorAll('.tabs button').forEach(x => x.className = 'btn' + (x === b ? '' : ' sec')); });

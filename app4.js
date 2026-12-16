@@ -182,11 +182,11 @@ document.addEventListener('change', e => {
 const JEFA_EST = 'María Rodríguez Rodríguez', SECRETARIA = 'Encarnación Muñoz Romero';
 const DESARROLLO = {
   quincenal: [
-    ['Asistencia', 'La persona acompañante informa de la asistencia y la puntualidad del alumnado durante la quincena. Se revisan las faltas producidas, si están justificadas (Anexo XIII) y los casos que requieren seguimiento. Se recuerda que la asistencia regular es condición para la permanencia en el programa.',
+    ['Asistencia', 'La persona acompañante informa, de forma general, de la asistencia y la puntualidad del grupo durante la quincena.',
       'Comunicar a las familias las faltas no justificadas y, en su caso, valorar con la coordinación la continuidad del alumno/a.'],
     ['Tareas y contenidos', 'El tutor/a informa de los contenidos que se están trabajando en clase en las áreas de Lengua Castellana y Literatura y Matemáticas, así como de las tareas, controles y trabajos previstos para las próximas semanas, para que el Acompañamiento refuerce esos mismos aprendizajes.',
       'Reforzar en las sesiones de Acompañamiento los contenidos y tareas acordados con el tutor/a para la próxima quincena.'],
-    ['Evolución', 'Se analiza la evolución de cada alumno/a en lectura (fluidez y comprensión), cálculo, resolución de problemas y hábitos de trabajo (organización, uso de la agenda, autonomía y esfuerzo). Se destacan los avances observados y las dificultades que persisten.',
+    ['Evolución', 'Se comenta, de forma general, la evolución del grupo en lectura, cálculo, resolución de problemas y hábitos de trabajo.',
       'Mantener la lectura diaria y el trabajo de cálculo mental y resolución de problemas con el esquema común del centro, atendiendo de forma individual a las dificultades detectadas.'],
     ['Comunicación con las familias', 'Se revisa la comunicación con las familias: faltas, justificantes, autorizaciones pendientes y citas necesarias. Se acuerda quién contacta con cada familia y por qué medio (iPasen, teléfono o tutoría).',
       'Contactar con las familias que lo necesiten y anotar la comunicación realizada.'],
