@@ -4,27 +4,23 @@ App en `https://vunisal706-droid.github.io/central/programas/`. Usa el proyecto 
 `gestorpt-7946b` (las mismas cuentas IdEA que Gestor PT y Refuerzo), en la rama `programas/`.
 
 ## Cuentas de monitores (Authentication → Users → Add user)
-| Persona | Correo | Contraseña |
-|---|---|---|
-| Sandra | `proa.sandra@capitulaciones.local` | `proa.sandra` |
-| Nuria | `proa.nuria@capitulaciones.local` | `proa.nuria` |
-| Manolo | `proa.manolo@capitulaciones.local` | `proa.manolo` |
-| Esther Ysla (Aula matinal) | `proa.estherysla@capitulaciones.local` | `proa.estherysla` |
-| Mercedes | `proa.mercedes@capitulaciones.local` | `proa.mercedes` |
+Los usuarios y las contraseñas no se escriben aquí, porque este repositorio es público. Están en Firebase → Authentication → Users.
 
-En la app entran con el usuario `proa.sandra`, `proa.nuria` o `proa.manolo`. Cada grupo se asigna a su monitor en «Editar grupo → Acceso a la app».
+Cada grupo se asigna a su monitor en «Editar grupo → Acceso a la app».
 
 ## Reglas de Firebase
 Realtime Database → Reglas. Sustituye el bloque `"programas"` por este (o añádelo junto a `"refuerzo"`, con su coma):
 
+Los `CORREO_…` son de muestra: las reglas de verdad están en Firebase.
+
 ```json
 "programas": {
-  ".read":  "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local')",
-  ".write": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local')",
+  ".read":  "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA')",
+  ".write": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA')",
   "cursos": { "$c": {
-    "grupos":   { ".read": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local' || auth.token.email == 'proa.sandra@capitulaciones.local' || auth.token.email == 'proa.nuria@capitulaciones.local' || auth.token.email == 'proa.manolo@capitulaciones.local')" },
-    "sesiones": { ".read": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local' || auth.token.email == 'proa.sandra@capitulaciones.local' || auth.token.email == 'proa.nuria@capitulaciones.local' || auth.token.email == 'proa.manolo@capitulaciones.local')", ".write": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local' || auth.token.email == 'proa.sandra@capitulaciones.local' || auth.token.email == 'proa.nuria@capitulaciones.local' || auth.token.email == 'proa.manolo@capitulaciones.local')" },
-    "informes": { ".read": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local' || auth.token.email == 'proa.sandra@capitulaciones.local' || auth.token.email == 'proa.nuria@capitulaciones.local' || auth.token.email == 'proa.manolo@capitulaciones.local')", ".write": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local' || auth.token.email == 'proa.sandra@capitulaciones.local' || auth.token.email == 'proa.nuria@capitulaciones.local' || auth.token.email == 'proa.manolo@capitulaciones.local')" }
+    "grupos":   { ".read": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA' || auth.token.email == 'CORREO_SANDRA' || auth.token.email == 'CORREO_NURIA' || auth.token.email == 'CORREO_MANOLO')" },
+    "sesiones": { ".read": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA' || auth.token.email == 'CORREO_SANDRA' || auth.token.email == 'CORREO_NURIA' || auth.token.email == 'CORREO_MANOLO')", ".write": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA' || auth.token.email == 'CORREO_SANDRA' || auth.token.email == 'CORREO_NURIA' || auth.token.email == 'CORREO_MANOLO')" },
+    "informes": { ".read": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA' || auth.token.email == 'CORREO_SANDRA' || auth.token.email == 'CORREO_NURIA' || auth.token.email == 'CORREO_MANOLO')", ".write": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA' || auth.token.email == 'CORREO_SANDRA' || auth.token.email == 'CORREO_NURIA' || auth.token.email == 'CORREO_MANOLO')" }
   } }
 }
 ```
@@ -35,7 +31,7 @@ Añade también este bloque junto a `"programas"` para que las reuniones marcada
 ```json
 "programas_publico": {
   ".read": true,
-  ".write": "auth != null && (auth.token.email == 'vunisal706@capitulaciones.local' || auth.token.email == 'mrodrod323@capitulaciones.local' || auth.token.email == 'emunrom369@capitulaciones.local' || auth.token.email == 'mromrod681@capitulaciones.local' || auth.token.email == 'cmolmar422@capitulaciones.local')"
+  ".write": "auth != null && (auth.token.email == 'CORREO_VICTOR' || auth.token.email == 'CORREO_MARIA' || auth.token.email == 'CORREO_ENCARNA' || auth.token.email == 'CORREO_MIRIAM' || auth.token.email == 'CORREO_CRISTINA')"
 }
 ```
 
@@ -50,8 +46,8 @@ Quién pasa lista lo elige Dirección en la app («Quién pasa lista», `apertur
 
 ```json
 "apertura": {
-  ".read":  "auth != null && (auth.token.email === 'proa.nuria@capitulaciones.local' || auth.token.email === 'proa.estherysla@capitulaciones.local' || auth.token.email === 'proa.mercedes@capitulaciones.local')",
-  ".write": "auth != null && (auth.token.email === 'proa.nuria@capitulaciones.local' || auth.token.email === 'proa.estherysla@capitulaciones.local' || auth.token.email === 'proa.mercedes@capitulaciones.local')"
+  ".read":  "auth != null && (auth.token.email === 'CORREO_NURIA' || auth.token.email === 'CORREO_ESTHERYSLA' || auth.token.email === 'CORREO_MERCEDES')",
+  ".write": "auth != null && (auth.token.email === 'CORREO_NURIA' || auth.token.email === 'CORREO_ESTHERYSLA' || auth.token.email === 'CORREO_MERCEDES')"
 }
 ```
 (Dirección ya lee y escribe por la regla de `"programas"`. Reglas publicadas así el 9/12/2026: Nuria pasa lista del comedor y Esther del aula matinal.)
