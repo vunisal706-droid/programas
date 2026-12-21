@@ -355,3 +355,9 @@ rHojasMon = (g, A, selMes) => {
   const asis = (PERFILES[PERFIL] || {}).asis;
   return asis ? hojasSencillas(g, selMes) : rAsistencia(g, selMes) + hojasSencillas(g);
 };
+// Nuria y Sandra conservan la opción manual (en papel); Manolo no
+const _hojasSencillas19b = hojasSencillas;
+hojasSencillas = function (g, selMes) {
+  const h = _hojasSencillas19b(g, selMes); if (sencillo()) return h;
+  return h + '<div class="card"><b>🖨️ Manual (en papel)</b><p class="small muted">Si lo prefieres, imprime o fotocopia los anexos, rellénalos a mano (días, horas y faltas), fírmalos y entrégaselos a Víctor.</p><button class="btn sec peq" data-acc="xPrev">Anexo X</button> <button class="btn sec peq" data-acc="xiiBlanco">Anexo XII</button> <button class="btn sec peq" data-acc="xiiiBlanco">Anexo XIII</button></div>';
+};
