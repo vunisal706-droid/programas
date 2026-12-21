@@ -60,3 +60,38 @@ document.addEventListener('click', e => {
   guardar('informes/' + grupoSel + '/' + aid + '/t' + tri, Object.assign({ e: ev }, XV_NOASIS));
   render(); toast('Informe rellenado: todo «Sin iniciar» y textos de no asistencia. Puedes retocarlo.');
 });
+
+// ─── Anexo XV: firma rápida, una firma real por alumno/a, una detrás de otra ───
+// Cada informe lleva su propia firma (las instrucciones del PROA no admiten firmas copiadas).
+const _docAnexoXV19 = docAnexoXV;
+docAnexoXV = function (gid, tri) {
+  if (!esMonitor()) return _docAnexoXV19(gid, tri);
+  const g = D.grupos[gid] || {}, A = Object.entries(g.alumnos || {}).sort((a, b) => (a[1].siglas || '').localeCompare(b[1].siglas || ''));
+  if (!A.length) return toast('El grupo no tiene alumnado', 'err');
+  let d = document.getElementById('dlgFirmaXV');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dlgFirmaXV'; document.body.appendChild(d); }
+  const F = [];
+  const genera = () => {
+    const PH = 'data:image/png;base64,FIRMAXV', _ab = abrirAnexo;
+    abrirAnexo = (t, pags) => _ab(t, pags.map((p, i) => i % 2 ? p.replace(PH, F[(i - 1) / 2]) : p));
+    _firmaTmp = PH; try { _docAnexoXV19(gid, tri); } finally { _firmaTmp = ''; abrirAnexo = _ab; }
+  };
+  const paso = i => {
+    const [aid, a] = A[i];
+    d.innerHTML = '<h2>✍️ Firma rápida del informe trimestral</h2>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><b>' + esc(nombreDe(gid, aid, a)) + '</b><span class="small muted">' + (i + 1) + ' de ' + A.length + '</span></div>' +
+      '<div style="height:6px;background:var(--border);border-radius:9px;margin:8px 0"><div style="height:100%;width:' + Math.round(i / A.length * 100) + '%;background:var(--pri,#1a73e8);border-radius:9px"></div></div>' +
+      '<p class="small muted">Firma el informe de este alumno/a. Al pulsar «Siguiente» pasa al siguiente.</p>' +
+      '<canvas width="560" height="170" style="width:100%;height:170px;border:2px dashed var(--border);border-radius:12px;background:#fff;touch-action:none"></canvas>' +
+      '<div class="pie">' + (i ? '<button class="btn sec" data-x="atras">← Atrás</button>' : '') + '<button class="btn sec" data-x="b">Borrar</button><button class="btn sec" data-x="c">Cancelar</button><button class="btn" data-x="ok">' + (i < A.length - 1 ? 'Siguiente →' : '✔ Firmar y generar') + '</button></div>';
+    const cv = d.querySelector('canvas'), T = trazoBoli(cv);
+    d.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+      if (x === 'b') T.borrar();
+      else if (x === 'c') d.close();
+      else if (x === 'atras') paso(i - 1);
+      else { if (!T.hay()) return toast('Firma primero en el recuadro', 'err');
+        F[i] = firmaPng(cv);
+        if (i < A.length - 1) paso(i + 1); else { d.close(); genera(); } } };
+  };
+  if (!d.open) d.showModal(); paso(0);
+};
