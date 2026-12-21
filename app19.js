@@ -388,3 +388,5 @@ hojasSencillas = (g, selMes) => _hojasSencillas19c(g, selMes).replace('✍️ Fi
 const _hojasSencillas19d = hojasSencillas;
 hojasSencillas = (g, selMes) => _hojasSencillas19d(g, selMes).replace(/<p style="font-size:1\.1rem;color:#166534;font-weight:700;margin-top:10px">✔ Todas las sesiones firmadas\.<\/p><button type="button" id="envSen"[^>]*>[^<]*<\/button>/,
   '<div style="background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:16px;padding:14px 16px;margin-top:12px;font-size:1.15rem"><b>✔ Todas las sesiones firmadas.</b><br>Víctor ya puede verlas en la app. No tienes que enviar nada.</div>');
+// Cuarto es de Nuria: ella pasa su asistencia. Sandra solo Tercero y Quinto
+PERFILES.sandra.asis = ['Tercero', 'Quinto'];
