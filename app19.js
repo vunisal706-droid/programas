@@ -36,3 +36,27 @@ async function ordenarQuincenales() {
   if (n) { toast('🤝 Reuniones del PROA actualizadas: ' + n); render(); }
 }
 setInterval(() => { if (!ordenarQuincenales._ya && PERFIL && !esMon() && D && Object.keys(D.reuniones || {}).length && conectar._sync) { ordenarQuincenales._ya = true; ordenarQuincenales(); } }, 3000);
+
+// ─── Anexo XV: botón «No ha asistido» que rellena todo el informe con textos por defecto ───
+const XV_NOASIS = {
+  q1: 'No procede valorarlo, ya que el alumno/a no ha asistido a las sesiones del programa durante este trimestre.',
+  q2: 'No se puede valorar al no haber asistido a ninguna sesión del programa en este trimestre.',
+  q3: 'No se puede valorar al no haber asistido a las sesiones del programa.',
+  q4: 'Nula, al no haber asistido al programa durante el trimestre.',
+  q5: 'No se pueden atribuir mejoras al programa, ya que no ha asistido durante este trimestre.',
+  mejora: 'Contactar con la familia para conocer los motivos de la ausencia y valorar su continuidad en el programa. Si no se incorpora, proponer la baja y ofrecer la plaza a otro alumno/a de la lista de suplentes.'
+};
+const _rInformeXV20 = rInformeXV;
+rInformeXV = function (A, tri) {
+  let i = 0;
+  return _rInformeXV20(A, tri).replace(/<\/summary>/g, m => { const x = A[i++]; return x ? m + '<button type="button" class="btn sec peq" data-xvnoasis="' + x[0] + '" style="margin:6px 6px 0 0">🚫 No ha asistido</button>' : m; });
+};
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-xvnoasis]'); if (!t) return;
+  const aid = t.dataset.xvnoasis, tri = $('triInf') ? +$('triInf').value : 1, g = D.grupos[grupoSel] || {}, S = saberes(g, tri);
+  const prev = ((((D.informes || {})[grupoSel] || {})[aid] || {})['t' + tri]) || {};
+  if ((Object.keys(prev.e || {}).length || prev.q1 || prev.mejora) && !confirm('Este informe ya tiene datos. ¿Quieres sustituirlos por los de «No ha asistido»?')) return;
+  const ev = {}; [1, 2].forEach(k => (S[k - 1] || []).forEach((_, j) => { ev[k + '_' + j] = 'SI'; }));
+  guardar('informes/' + grupoSel + '/' + aid + '/t' + tri, Object.assign({ e: ev }, XV_NOASIS));
+  render(); toast('Informe rellenado: todo «Sin iniciar» y textos de no asistencia. Puedes retocarlo.');
+});
