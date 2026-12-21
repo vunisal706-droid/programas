@@ -95,3 +95,80 @@ docAnexoXV = function (gid, tri) {
   };
   if (!d.open) d.showModal(); paso(0);
 };
+
+// ─── Dirección: «Ver como…» para entrar en la parte de cualquier monitor/a o tutor/a ───
+// Solo cambia lo que se ve en este dispositivo; la sesión sigue siendo la de Víctor.
+// Las firmas siempre las hace la persona en mano, y las reuniones cada uno con su cuenta.
+let VC_REAL = null, VC_TIT = '';
+const verComoActivo = () => !!VC_REAL;
+function pintaVerComo() {
+  let b = $('vcBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'vcBtn'; b.className = 'pill'; b.onclick = dlgVerComo; $('perfilPill').before(b); }
+  const yo = VC_REAL || PERFIL;
+  b.style.display = yo === 'victor' ? '' : 'none';
+  b.textContent = VC_REAL ? '↩️ Volver a ' + PERFILES[VC_REAL].nombre : '👁️ Ver como…';
+  let a = $('vcAviso');
+  if (!a) { a = document.createElement('div'); a.id = 'vcAviso'; a.style.cssText = 'background:#fff4d6;border-bottom:2px solid #f2b938;padding:8px 14px;text-align:center;font-weight:700;font-size:.92rem'; document.querySelector('.header').after(a); }
+  a.style.display = VC_REAL ? '' : 'none';
+  if (VC_REAL) a.textContent = '👁️ Estás viendo la app como ' + PERFILES[PERFIL].nombre + '. Lo que rellenes se guarda en su parte. Las firmas las tiene que hacer ' + PERFILES[PERFIL].nombre.split(' ')[0] + ' con su mano.';
+}
+function dlgVerComo() {
+  if (VC_REAL) return entraComo(null);
+  let d = $('dlgVerComo');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dlgVerComo'; document.body.appendChild(d); }
+  const L = Object.entries(PERFILES).filter(([, p]) => p.mon || p.tut);
+  d.innerHTML = '<h2>👁️ Ver la app como…</h2><p class="small muted">Entras en su parte para revisarla o rellenarla por él/ella. Para volver, pulsa «Volver a Víctor».</p>' +
+    '<div style="display:grid;gap:8px;margin-top:10px">' + L.map(([k, p]) => '<button class="btn sec" data-vc="' + k + '" style="justify-content:flex-start;text-align:left">' + p.emoji + ' <b>' + esc(p.nombre) + '</b> <span class="small muted">· ' + esc(p.rol) + '</span></button>').join('') + '</div>' +
+    '<div class="pie"><button class="btn sec" data-vc="">Cancelar</button></div>';
+  d.onclick = e => { const b = e.target.closest('[data-vc]'); if (!b) return; d.close(); if (b.dataset.vc) entraComo(b.dataset.vc); };
+  d.showModal();
+}
+function entraComo(p) {
+  if (p) { if (!VC_REAL) { VC_REAL = PERFIL; VC_TIT = $('tituloApp').innerHTML; } PERFIL = p; }
+  else { if (!VC_REAL) return; PERFIL = VC_REAL; VC_REAL = null; }
+  grupoSel = null;
+  document.body.classList.toggle('mon', esMon());
+  $('perfilPill').textContent = PERFILES[PERFIL].emoji + ' ' + PERFILES[PERFIL].nombre.split(' ')[0];
+  if (esMon()) { $('tituloApp').innerHTML = 'PROA Andalucía<small>' + (esTut() ? 'Tutoría' : 'Acompañamiento') + ' · ' + esc(PERFILES[PERFIL].nombre) + '</small>'; irA('acomp'); }
+  else { $('tituloApp').innerHTML = VC_TIT || $('tituloApp').innerHTML; irA('panel'); }
+  pintaVerComo();
+}
+// No se puede cerrar sesión ni cambiar de perfil mientras se ve como otra persona
+$('perfilPill').addEventListener('click', e => { if (VC_REAL) { e.stopImmediatePropagation(); entraComo(null); } }, true);
+// Las reuniones quincenales las hace cada persona con su propia cuenta
+const _rReunionesEquipo19 = rReunionesEquipo;
+rReunionesEquipo = g => VC_REAL ? '<div class="card"><div class="card-h"><h2>🤝 Reuniones quincenales</h2></div><p class="small muted">Las reuniones las hace ' + esc(PERFILES[PERFIL].nombre) + ' con su propia cuenta. Desde «Ver como…» no se entra, para que en el acta salga quien escribe de verdad.</p></div>' : _rReunionesEquipo19(g);
+// En cualquier recuadro de firma, recordar quién tiene que firmar
+const _trazoBoli19 = trazoBoli;
+trazoBoli = function (cv) {
+  if (VC_REAL && !cv.previousElementSibling?.classList?.contains('vc-firma')) cv.insertAdjacentHTML('beforebegin', '<p class="vc-firma" style="background:#fff4d6;border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700">✋ Esta firma la tiene que hacer ' + esc(PERFILES[PERFIL].nombre) + ' con su propia mano.</p>');
+  return _trazoBoli19(cv);
+};
+setInterval(() => { if (PERFIL && !$('vcBtn')) pintaVerComo(); }, 1000);
+
+// ─── Dictado por voz en los recuadros de texto del informe trimestral (Anexo XV) ───
+const RecVoz = window.SpeechRecognition || window.webkitSpeechRecognition;
+let vozActiva = null;
+function dictar(ta, btn) {
+  if (vozActiva) { const [r, b] = vozActiva; vozActiva = null; r.stop(); if (b === btn) return; }
+  const r = new RecVoz(); r.lang = 'es-ES'; r.continuous = true; r.interimResults = true;
+  const sel = 'textarea[data-inf="' + ta.dataset.inf + '"][data-k="' + ta.dataset.k + '"]', vivo = () => document.querySelector(sel) || ta;
+  const base = ta.value.trim(); let fin = '';
+  const pon = extra => { const t = (fin + extra).trim(); ta = vivo(); ta.value = base + (base && t ? ' ' : '') + (t ? t.charAt(0).toUpperCase() + t.slice(1) : ''); };
+  r.onresult = e => { let tmp = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i][0].transcript; if (e.results[i].isFinal) fin += ' ' + x; else tmp += ' ' + x; } pon(tmp); };
+  r.onerror = e => { if (e.error === 'not-allowed') toast('Permite el micrófono para dictar', 'err'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('No se pudo dictar: ' + e.error, 'err'); };
+  r.onend = () => { btn = (vivo().nextElementSibling && vivo().nextElementSibling.tagName === 'BUTTON') ? vivo().nextElementSibling : btn; btn.textContent = '🎤 Dictar'; btn.classList.add('sec'); if (vozActiva && vozActiva[0] === r) vozActiva = null;
+    pon(''); if (ta.value.trim() && !/[.!?]$/.test(ta.value.trim())) ta.value = ta.value.trim() + '.';
+    ta.dispatchEvent(new Event('change', { bubbles: true })); };
+  vozActiva = [r, btn]; btn.textContent = '⏹️ Parar'; btn.classList.remove('sec');
+  try { r.start(); } catch (er) { vozActiva = null; toast('No se pudo usar el micrófono', 'err'); }
+}
+if (RecVoz) {
+  new MutationObserver(() => {
+    document.querySelectorAll('textarea[data-inf]:not([data-voz])').forEach(ta => {
+      ta.dataset.voz = 1;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec peq'; b.textContent = '🎤 Dictar'; b.style.margin = '4px 0 8px';
+      b.onclick = () => dictar(ta, b); ta.after(b);
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+}
