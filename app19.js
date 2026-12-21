@@ -284,3 +284,57 @@ rFirmaMon = function () {
   limpiarFirmas();
   return '<div class="card"><div class="card-h"><h2>✍️ Firma</h2></div><p class="small muted">Las <b>hojas del mes</b> se firman sesión a sesión. Las <b>evaluaciones trimestrales</b> se firman con el botón naranja «Firmar ahora» del informe: una firma por alumno/a, y quedan guardadas para que dirección las descargue.</p></div>';
 };
+
+// ─── Modo sencillo (Manolo): lo mínimo y en grande. Las demás monitoras siguen igual ───
+PERFILES.manolo.sencillo = true;
+const sencillo = () => esMonitor() && !!(PERFILES[PERFIL] || {}).sencillo;
+const BTN_XL = 'display:block;width:100%;font-size:1.6rem;font-weight:800;padding:22px 18px;border-radius:18px;border:0;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.18);margin:10px 0;';
+// Asistencia: un solo botón grande que abre la tabla para marcar quién vino
+const _rAsistencia19 = rAsistencia;
+rAsistencia = function (g, selMes) {
+  if (!sencillo()) return _rAsistencia19(g, selMes);
+  const X = asisDe(grupoSel, mesResumen), mesN = MESES[+mesResumen.slice(5) - 1];
+  return '<div class="card"><div class="card-h"><h2>✅ ' + esc(mesN.charAt(0).toUpperCase() + mesN.slice(1)) + '</h2>' + (selMes || '') + '</div>' +
+    '<button type="button" data-acc9="editar" style="' + BTN_XL + 'background:linear-gradient(135deg,#16a34a,#0d9488)">✅ ASISTENCIA</button>' +
+    '<p style="text-align:center;font-size:1.05rem;margin:4px 0 0">' + (X ? '✔ Asistencia guardada. Puedes cambiarla cuando quieras.' : 'Pulsa el botón y marca quién vino cada día.') + '</p></div>';
+};
+// Las sesiones dadas y las faltas salen de la asistencia (sin volver a marcar nombres)
+function hojaDesdeAsis(gid, mes) {
+  const g = D.grupos[gid], A = Object.entries(g.alumnos || {}), X = asisDe(gid, mes);
+  const R = rellenoMon(gid, mes) || { dias: {} };
+  diasPrevistos(g, mes).forEach(f => { if (!R.dias[f]) R.dias[f] = { dada: false, aus: [], obs: '' }; });
+  if (X && X.doc) {
+    (X.doc || []).forEach(d => { const f = mes + '-' + String(d).padStart(2, '0'); if (!R.dias[f]) R.dias[f] = { dada: false, aus: [], obs: '' }; });
+    Object.keys(R.dias).forEach(f => { const x = R.dias[f], d = +f.slice(8); x.mano = false;
+      x.dada = X.doc.includes(d); x.aus = x.dada ? A.filter(([aid]) => !((X.alu || {})[aid] || []).includes(d)).map(([aid]) => aid) : []; });
+  }
+  try { localStorage.setItem(FKEY(gid, mes), JSON.stringify(R)); } catch (e) { }
+  return R;
+}
+function hojasSencillas(g) {
+  const gid = grupoSel, mes = mesResumen, X = asisDe(gid, mes);
+  if (!X) return '<div class="card"><h2>✍️ Firmar</h2><p style="font-size:1.1rem">Primero pulsa <b>✅ ASISTENCIA</b>.</p></div>';
+  hojaDesdeAsis(gid, mes);
+  const R = hojaConFirmas(gid, mes), F = Object.keys(R.dias).sort().filter(f => R.dias[f].dada), falta = F.filter(f => !(R.dias[f].fx && R.dias[f].fxii));
+  return '<div class="card"><h2>✍️ Firmar cada sesión</h2>' +
+    (F.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px">' + F.map(f => { const ok = R.dias[f].fx && R.dias[f].fxii, d = new Date(f + 'T12:00');
+      return '<button type="button" data-fsen="' + f + '" style="font-size:1.25rem;font-weight:800;padding:18px 10px;border-radius:16px;cursor:pointer;border:3px solid ' + (ok ? '#16a34a;background:#dcfce7;color:#166534' : '#ea580c;background:#fff7ed;color:#9a3412') + '">' + (ok ? '✔ ' : '✍️ ') + DSEM[d.getDay()] + ' ' + d.getDate() + '</button>'; }).join('') + '</div>' +
+      (falta.length ? '<p style="font-size:1.05rem;color:#9a3412;margin-top:10px">Pulsa cada día naranja y firma (dos firmas por día).</p>'
+        : '<p style="font-size:1.1rem;color:#166534;font-weight:700;margin-top:10px">✔ Todas las sesiones firmadas.</p><button type="button" id="envSen" style="' + BTN_XL + 'background:#25d366">📲 ENVIAR A VÍCTOR</button>')
+      : '<p style="font-size:1.1rem">Este mes no hay sesiones dadas en la asistencia.</p>') + '</div>';
+}
+const _rHojasMon19 = rHojasMon;
+rHojasMon = (g, A, selMes) => sencillo() ? rAsistencia(g, selMes) + hojasSencillas(g) : _rHojasMon19(g, A, selMes);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fsen]'); if (b) { firmarSesion(grupoSel, mesResumen, b.dataset.fsen, render); return; }
+  const env = e.target.closest('#envSen'); if (env && !env.onclick) enviarAnexosMon(env);
+});
+// Fuera lo que no necesita: programación (se la da dirección) y la tarjeta de explicación de la firma
+const _rProgEquipo19 = rProgEquipo; rProgEquipo = g => sencillo() ? '' : _rProgEquipo19(g);
+const _rFirmaMon19 = rFirmaMon; rFirmaMon = () => sencillo() ? '' : _rFirmaMon19();
+const _rAcomp19s = rAcomp;
+rAcomp = function () {
+  const h = _rAcomp19s(); if (!sencillo()) return h;
+  return h.replace(/<div class="aviso verde"><b>Cómo se usa:<\/b> de arriba abajo:[\s\S]*?<\/div>/, '<div class="aviso verde" style="font-size:1.1rem;line-height:1.6"><b>1)</b> Pulsa <b>✅ ASISTENCIA</b> y marca quién vino.<br><b>2)</b> <b>Firma</b> cada día.<br><b>3)</b> Al final del trimestre, rellena y firma las evaluaciones.</div>')
+    .replace(/<p class="small muted">Recuerda: 2 sesiones[\s\S]*?<\/p>/, '');
+};
