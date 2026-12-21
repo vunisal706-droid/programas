@@ -338,3 +338,20 @@ rAcomp = function () {
   return h.replace(/<div class="aviso verde"><b>Cómo se usa:<\/b> de arriba abajo:[\s\S]*?<\/div>/, '<div class="aviso verde" style="font-size:1.1rem;line-height:1.6"><b>1)</b> Pulsa <b>✅ ASISTENCIA</b> y marca quién vino.<br><b>2)</b> <b>Firma</b> cada día.<br><b>3)</b> Al final del trimestre, rellena y firma las evaluaciones.</div>')
     .replace(/<p class="small muted">Recuerda: 2 sesiones[\s\S]*?<\/p>/, '');
 };
+
+// ─── Hojas del mes fáciles también para Nuria y Sandra: los días salen de la asistencia y se firma cada día en grande ───
+['manolo', 'nuria', 'sandra'].forEach(p => { if (PERFILES[p]) PERFILES[p].hojasFacil = true; });
+const hojasFacil = () => esMonitor() && !!(PERFILES[PERFIL] || {}).hojasFacil;
+const _hojasSencillas19 = hojasSencillas;
+hojasSencillas = function (g, selMes) {
+  let h = _hojasSencillas19(g);
+  if (!sencillo()) h = h.replace('Primero pulsa <b>✅ ASISTENCIA</b>.', 'Primero hay que guardar la <b>asistencia del mes</b>.');
+  if (selMes) h = h.replace(/<h2>(✍️ Firmar[^<]*)<\/h2>/, '<div class="card-h"><h2>$1</h2>' + selMes + '</div>');
+  return h;
+};
+rHojasMon = (g, A, selMes) => {
+  if (sencillo()) return rAsistencia(g, selMes) + hojasSencillas(g);
+  if (!hojasFacil()) return _rHojasMon19(g, A, selMes);
+  const asis = (PERFILES[PERFIL] || {}).asis;
+  return asis ? hojasSencillas(g, selMes) : rAsistencia(g, selMes) + hojasSencillas(g);
+};
