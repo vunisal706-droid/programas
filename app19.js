@@ -361,3 +361,26 @@ hojasSencillas = function (g, selMes) {
   const h = _hojasSencillas19b(g, selMes); if (sencillo()) return h;
   return h + '<div class="card"><b>🖨️ Manual (en papel)</b><p class="small muted">Si lo prefieres, imprime o fotocopia los anexos, rellénalos a mano (días, horas y faltas), fírmalos y entrégaselos a Víctor.</p><button class="btn sec peq" data-acc="xPrev">Anexo X</button> <button class="btn sec peq" data-acc="xiiBlanco">Anexo XII</button> <button class="btn sec peq" data-acc="xiiiBlanco">Anexo XIII</button></div>';
 };
+// ─── Las firmas de cada sesión también se leen de la nube (lo subido por la monitora), así no se pierden
+// al cambiar de dispositivo ni al recalcular los días desde la asistencia; y al subir nunca se borran las de la nube ───
+const hojaNube19 = (gid, mes) => (((((D.informes || {})[gid] || {})._hoja || {})[mes]) || {}).dias || {};
+const _hojaConFirmas19 = hojaConFirmas;
+hojaConFirmas = function (gid, mes, R) {
+  const H = _hojaConFirmas19(gid, mes, R), N = hojaNube19(gid, mes);
+  Object.entries(N).forEach(([f, n]) => { if (!n) return; const x = H.dias[f] = H.dias[f] || { dada: true, aus: (n.aus || []).slice(), obs: n.obs || '' };
+    if (!x.fx && n.fx) x.fx = n.fx; if (!x.fxii && n.fxii) x.fxii = n.fxii; if ((x.fx || x.fxii) && !x.dada) { x.dada = true; x.aus = x.aus && x.aus.length ? x.aus : (n.aus || []).slice(); } });
+  return H;
+};
+const _hojaDesdeAsis19 = hojaDesdeAsis;
+hojaDesdeAsis = function (gid, mes) {
+  const antes = rellenoMon(gid, mes), Fi = firmasDe(gid, mes), N = hojaNube19(gid, mes);
+  const R = _hojaDesdeAsis19(gid, mes);
+  // Un día ya firmado no se quita aunque no esté en la asistencia: se queda como estaba
+  Object.keys(Object.assign({}, Fi, N)).forEach(f => { const firmado = (Fi[f] && (Fi[f].fx || Fi[f].fxii)) || (N[f] && (N[f].fx || N[f].fxii)); if (!firmado) return;
+    const x = R.dias[f] = R.dias[f] || { dada: true, aus: [], obs: '' };
+    if (!x.dada) { const a = antes && antes.dias && antes.dias[f]; x.dada = true; x.aus = (a && a.aus) || (N[f] && N[f].aus) || []; } });
+  try { localStorage.setItem(FKEY(gid, mes), JSON.stringify(R)); } catch (e) { }
+  return R;
+};
+const _hojasSencillas19c = hojasSencillas;
+hojasSencillas = (g, selMes) => _hojasSencillas19c(g, selMes).replace('✍️ Firmar cada sesión</h2>', '✍️ Firmar cada sesión · Anexos X y XII</h2>');
