@@ -172,3 +172,115 @@ if (RecVoz) {
     });
   }).observe(document.body, { childList: true, subtree: true });
 }
+
+// ─── Anexo XV: cada monitor/a firma las evaluaciones en la app (una firma por alumno/a) y se guardan.
+// Si después se cambia algo del informe, esa firma deja de valer y hay que volver a firmar.
+// Dirección descarga los anexos ya firmados, por grupo o todos los del trimestre del tirón.
+const xvInf = (gid, aid, tri) => ((((D.informes || {})[gid] || {})[aid] || {})['t' + tri]) || {};
+function xvHash(inf, tri) {
+  const s = JSON.stringify([tri, Object.keys(inf.e || {}).sort().map(k => k + '=' + inf.e[k]), [1, 2, 3, 4, 5].map(i => inf['q' + i] || ''), inf.mejora || '']);
+  let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36);
+}
+const xvFirma = (gid, aid, tri) => { const i = xvInf(gid, aid, tri); return i.firma && i.firma.img && i.firma.h === xvHash(i, tri) ? i.firma.img : ''; };
+const xvCompleto = (g, inf, tri) => { const S = saberes(g, tri); return Object.keys(inf.e || {}).length >= S[0].length + S[1].length && PREG_XV.every((_, k) => inf['q' + (k + 1)]); };
+const xvAlumnos = gid => Object.entries((D.grupos[gid] || {}).alumnos || {}).sort((a, b) => (a[1].siglas || '').localeCompare(b[1].siglas || ''));
+function xvEstado(gid, tri) {
+  const g = D.grupos[gid] || {}, r = { total: 0, firm: 0, pend: [], incom: [] };
+  xvAlumnos(gid).forEach(([aid, a]) => { r.total++; const inf = xvInf(gid, aid, tri);
+    if (xvFirma(gid, aid, tri)) r.firm++; else if (xvCompleto(g, inf, tri)) r.pend.push([aid, a]); else r.incom.push([aid, a]); });
+  return r;
+}
+// Páginas del Anexo XV de un grupo con la firma guardada de cada alumno/a
+function xvPaginas(gid, tri) {
+  const F = xvAlumnos(gid).map(([aid]) => xvFirma(gid, aid, tri)), PH = 'data:image/png;base64,FIRMAXV', _ab = abrirAnexo; let out = null;
+  abrirAnexo = (t, p) => { out = p; }; _firmaTmp = PH;
+  try { _docAnexoXV(gid, tri); } finally { _firmaTmp = ''; abrirAnexo = _ab; }
+  if (!out) return null;
+  return out.map((p, i) => { if (!(i % 2)) return p; const f = F[(i - 1) / 2];
+    return f ? p.replace(PH, f) : p.replace('<img src="' + PH + '" style="height:46px"><br>', '').replace('class="firma" style="margin-top:6px"', 'class="firma" style="margin-top:40px"'); });
+}
+docAnexoXV = function (gid, tri) {
+  const g = D.grupos[gid] || {}, E = xvEstado(gid, tri), falta = E.total - E.firm;
+  if (falta && esMonitor() && !confirm('Faltan ' + falta + ' evaluaciones por firmar. ¿Descargar igualmente?')) return;
+  const p = xvPaginas(gid, tri); if (!p) return;
+  abrirAnexo(g.nombre + ' - Informe de evaluacion ' + tri + 'º trimestre', p);
+  if (falta && !esMonitor()) toast('Ojo: ' + falta + ' de ' + E.total + ' informes aún sin firmar', 'err');
+};
+
+// Firmar: una detrás de otra, solo las que están completas y sin firmar
+function xvFirmar(gid, tri) {
+  const E = xvEstado(gid, tri), L = E.pend;
+  if (!L.length) return toast(E.incom.length ? 'Primero completa las evaluaciones que faltan' : 'Ya están todas firmadas');
+  let d = $('dlgFirmaXV2');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dlgFirmaXV2'; document.body.appendChild(d); }
+  const paso = i => {
+    const [aid, a] = L[i], inf = xvInf(gid, aid, tri), c = { C: 0, EP: 0, SI: 0 }; Object.values(inf.e || {}).forEach(v => { if (c[v] != null) c[v]++; });
+    d.innerHTML = '<h2>✍️ Firmar evaluaciones · ' + tri + '.º trimestre</h2>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><b style="font-size:1.1rem">' + esc(nombreDe(gid, aid, a)) + '</b><span class="small muted">' + (i + 1) + ' de ' + L.length + '</span></div>' +
+      '<div style="height:6px;background:var(--border);border-radius:9px;margin:8px 0"><div style="height:100%;width:' + Math.round(i / L.length * 100) + '%;background:#ea580c;border-radius:9px"></div></div>' +
+      '<p class="small muted">Conseguido ' + c.C + ' · En proceso ' + c.EP + ' · Sin iniciar ' + c.SI + '. Firma en el recuadro y pulsa «Siguiente».</p>' +
+      '<canvas width="560" height="170" style="width:100%;height:170px;border:2px dashed var(--border);border-radius:12px;background:#fff;touch-action:none"></canvas>' +
+      '<div class="pie"><button class="btn sec" data-x="b">Borrar</button><button class="btn sec" data-x="c">Terminar luego</button><button class="btn" data-x="ok">' + (i < L.length - 1 ? 'Guardar y siguiente →' : '✔ Guardar firma') + '</button></div>';
+    const cv = d.querySelector('canvas'), T = trazoBoli(cv);
+    d.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+      if (x === 'b') T.borrar();
+      else if (x === 'c') { d.close(); render(); }
+      else { if (!T.hay()) return toast('Firma primero en el recuadro', 'err');
+        guardar('informes/' + gid + '/' + aid + '/t' + tri + '/firma', { img: firmaPng(cv), h: xvHash(xvInf(gid, aid, tri), tri), ts: Date.now(), por: PERFIL });
+        if (i < L.length - 1) paso(i + 1); else { d.close(); render(); toast('✔ Evaluaciones firmadas'); } } };
+  };
+  if (!d.open) d.showModal(); paso(0);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-xvfirmar]'); if (!t) return; xvFirmar(grupoSel, $('triInf') ? +$('triInf').value : trimestreActual()); });
+
+// En la ficha de la monitora: aviso de color con el botón de firmar y estado de cada alumno/a
+const _rInformeXV21 = rInformeXV;
+rInformeXV = function (A, tri) {
+  let h = _rInformeXV21(A, tri); if (!A.length) return h;
+  const E = xvEstado(grupoSel, tri);
+  let i = 0;
+  h = h.replace(/<\/summary>/g, m => { const x = A[i++]; if (!x) return m; const f = xvFirma(grupoSel, x[0], tri);
+    return (f ? ' <span style="color:#15803d;font-weight:700">· ✍️ firmada</span>' : xvCompleto(D.grupos[grupoSel], xvInf(grupoSel, x[0], tri), tri) ? ' <span style="color:#c2410c;font-weight:700">· ✍️ falta firmar</span>' : '') + m; });
+  const todo = E.firm === E.total;
+  const banner = todo
+    ? '<div style="background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff;border-radius:16px;padding:14px 16px;margin:12px 0"><b style="font-size:1.1rem">✔ Todas las evaluaciones están firmadas</b><br><span>No tienes que hacer nada más. Dirección las descarga ya firmadas.</span></div>'
+    : '<div style="background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;border-radius:16px;padding:14px 16px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b style="font-size:1.15rem">✍️ Tienes que firmar cada evaluación</b><br><span>Llevas ' + E.firm + ' de ' + E.total + ' firmadas.' + (E.incom.length ? ' Hay ' + E.incom.length + ' sin completar: complétalas y fírmalas.' : '') + ' Si cambias algo después de firmar, hay que volver a firmarla.</span></div>' +
+      (E.pend.length ? '<button type="button" data-xvfirmar style="background:#fff;color:#c2410c;border:0;border-radius:12px;padding:12px 18px;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)">✍️ Firmar ahora (' + E.pend.length + ')</button>' : '') + '</div>';
+  const k = h.indexOf('<details'); h = k >= 0 ? h.slice(0, k) + banner + h.slice(k) : h + banner;
+  return h.replace('class="btn" data-acc="anexoXV">📄 Descargar Anexo XV del', 'class="btn sec" data-acc="anexoXV">📄 Ver o descargar (opcional) el Anexo XV del');
+};
+
+// Dirección: todos los Anexos XV de un trimestre en un solo documento, con una hoja de color delante de cada grupo
+const XV_COL = ['#e11d48', '#ea580c', '#16a34a', '#2563eb', '#7c3aed', '#0891b2'];
+function xvTodos(tri) {
+  const G = Object.entries(D.grupos || {}).filter(([gid]) => xvAlumnos(gid).length).sort((a, b) => ordGrupo(a[1]) - ordGrupo(b[1]) || (a[1].nombre || '').localeCompare(b[1].nombre || ''));
+  if (!G.length) return toast('No hay grupos con alumnado', 'err');
+  const y = startY(CURSO), pags = []; let falta = 0;
+  G.forEach(([gid, g], n) => {
+    const E = xvEstado(gid, tri), P = xvPaginas(gid, tri) || [], col = XV_COL[n % XV_COL.length], sin = E.total - E.firm; falta += sin;
+    const noms = xvAlumnos(gid).filter(([aid]) => !xvFirma(gid, aid, tri)).map(([aid, a]) => esc(nombreDe(gid, aid, a)));
+    pags.push('<div style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:' + col + ';color:#fff;border-radius:18px;padding:50px 30px;text-align:center;margin-top:30mm">' +
+      '<div style="font-size:16pt">A partir de esta hoja vienen los Anexos XV de</div>' +
+      '<div style="font-size:46pt;font-weight:800;margin:16px 0;letter-spacing:1px">' + esc((g.nombre || '').toUpperCase()) + '</div>' +
+      '<div style="font-size:15pt">' + tri + '.º trimestre · curso ' + y + '/' + (y + 1) + '</div>' +
+      '<div style="font-size:13pt;margin-top:18px">' + esc(g.docente || '') + ' · ' + E.total + ' alumnos/as · ' + E.firm + ' de ' + E.total + ' firmados</div>' +
+      (sin ? '<div style="background:#fff;color:#b91c1c;border-radius:12px;padding:10px 14px;margin:22px auto 0;max-width:80%;font-size:11pt;font-weight:700">Sin firmar: ' + noms.join(', ') + '</div>' : '') + '</div>');
+    pags.push(...P);
+  });
+  if (falta && !confirm('Faltan ' + falta + ' informes por firmar. ¿Generar el documento igualmente? (En la hoja de color de cada grupo verás cuáles faltan.)')) return;
+  abrirAnexo('Anexos XV - todos los grupos - ' + tri + 'º trimestre', pags);
+}
+const _rAcomp21 = rAcomp;
+rAcomp = function () {
+  const h = _rAcomp21(); if (esMon()) return h;
+  const G = Object.keys(D.grupos || {}).filter(gid => xvAlumnos(gid).length);
+  if (!G.length) return h;
+  const bot = [1, 2, 3].map(t => { let f = 0, n = 0; G.forEach(gid => { const E = xvEstado(gid, t); f += E.firm; n += E.total; });
+    return '<button type="button" data-xvtodos="' + t + '" style="background:#fff;color:#6d28d9;border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;margin:4px 6px 0 0;box-shadow:0 4px 12px rgba(0,0,0,.18)">📦 ' + t + '.º trimestre <span style="font-weight:600;color:' + (f === n ? '#15803d' : '#c2410c') + '">· ' + f + '/' + n + ' firmados</span></button>'; }).join('');
+  return '<div class="card" style="background:linear-gradient(135deg,#6d28d9,#db2777);color:#fff;border:0"><b style="font-size:1.15rem">📦 Todas las evaluaciones (Anexo XV) de un trimestre</b><p style="margin:4px 0 8px;opacity:.95">Un solo documento con todos los grupos. Delante de cada curso va una hoja de color que avisa de que empieza ese curso.</p>' + bot + '</div>' + h;
+};
+document.addEventListener('click', e => { const t = e.target.closest('[data-xvtodos]'); if (t) xvTodos(+t.dataset.xvtodos); });
+rFirmaMon = function () {
+  limpiarFirmas();
+  return '<div class="card"><div class="card-h"><h2>✍️ Firma</h2></div><p class="small muted">Las <b>hojas del mes</b> se firman sesión a sesión. Las <b>evaluaciones trimestrales</b> se firman con el botón naranja «Firmar ahora» del informe: una firma por alumno/a, y quedan guardadas para que dirección las descargue.</p></div>';
+};
