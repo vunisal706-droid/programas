@@ -118,16 +118,26 @@ $('listaCat').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b)
 $('listaProg').onclick = e => { const b = e.target.closest('[data-pa]'); if (!b) return; progAcc = b.dataset.pa; try { localStorage.setItem('programas-prog-acc', progAcc); } catch (x) { } if (perfilSel && !PERFILES[perfilSel].prog.includes(progAcc)) perfilSel = null; pintarPerfiles(); };
 pintarPerfiles();
 if (false) $('listaPerfiles').innerHTML = Object.entries(PERFILES).map(([k, p]) => '<button class="perfil-btn" data-p="' + k + '"><span class="e">' + p.emoji + '</span><span><b>' + esc(p.nombre) + '</b><small>' + esc(p.rol) + '</small></span></button>').join('');
-$('listaPerfiles').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; perfilSel = b.dataset.p; pintarPerfiles(); $('accIdea').focus(); };
+$('listaPerfiles').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; perfilSel = b.dataset.p; $('accError').style.display = 'none'; pintarPerfiles(); prepararUsuario(); };
+// Monitoras y Manolo no escriben usuario: es el de su perfil. Solo ponen la contraseña.
+const usuarioFijo = () => { const p = PERFILES[perfilSel]; return p && p.idea.startsWith('proa.') ? p.idea : ''; };
+function prepararUsuario() {
+  const f = usuarioFijo(), i = $('accIdea'), c = $('ccClave');
+  if (f) i.value = f; else if (/^proa\./i.test(i.value)) i.value = '';
+  i.style.display = $('accIdeaL').style.display = f ? 'none' : '';
+  if (c) c.value = '';
+  (f && c ? c : i).focus();
+}
 $('accIdea').onkeydown = e => { if (e.key === 'Enter') entrar(); };
 $('accEntrar').onclick = entrar;
 function accError(m) { const d = $('accError'); d.textContent = m; d.style.display = 'block'; $('accEntrar').disabled = false; $('accEntrar').textContent = 'Entrar'; }
 async function entrar() {
   $('accError').style.display = 'none';
-  const idea = ($('accIdea').value || '').trim().toLowerCase();
+  const idea = usuarioFijo() || ($('accIdea').value || '').trim().toLowerCase().replace(/@.*$/, '');
+  $('accIdea').value = idea;
   if (!perfilSel) return accError('Selecciona primero tu perfil.');
   if (!idea) return accError('Escribe tu usuario.');
-  if (PERFILES[perfilSel].idea !== idea) return accError('Ese usuario no corresponde al perfil seleccionado.');
+  if (PERFILES[perfilSel].idea !== idea) return accError('Ese usuario no es el de ' + PERFILES[perfilSel].nombre + '. Escribe tu usuario IdEA o elige tu nombre arriba.');
   $('accEntrar').disabled = true; $('accEntrar').textContent = 'Comprobando…';
   try { await auth().setPersistence($('accRecordar').checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION); } catch (e) { }
   try { await auth().signInWithEmailAndPassword(idea + DOMINIO, idea); abrir(perfilSel); }
@@ -157,7 +167,7 @@ function pintarCursos() {
   $('selCurso').innerHTML = [i - 1, i, i + 1].map(y => { const c = y + '-' + String(y + 1).slice(2); return '<option value="' + c + '"' + (c === CURSO ? ' selected' : '') + '>' + y + '/' + String(y + 1).slice(2) + '</option>'; }).join('');
   $('selCurso').onchange = () => { CURSO = $('selCurso').value; conectar(); };
 }
-function novedades() { if (window._demo) return; const K = esMon() ? 'programas-nov-mon-v41' : 'programas-nov-v64'; const dlgId = esMon() ? 'novMon' : 'novedades'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, 1); } catch (e) { } setTimeout(() => { try { $(dlgId).showModal(); } catch (e) { } }, 500); }
+function novedades() { if (window._demo) return; const K = esMon() ? 'programas-nov-mon-v42' : 'programas-nov-v64'; const dlgId = esMon() ? 'novMon' : 'novedades'; try { if (localStorage.getItem(K)) return; localStorage.setItem(K, 1); } catch (e) { } setTimeout(() => { try { $(dlgId).showModal(); } catch (e) { } }, 500); }
 
 // ─── Navegación ───
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) irA(b.dataset.s); };

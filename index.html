@@ -156,7 +156,7 @@ body.soloapt #nav button[data-s=acomp]{display:none}
     <div class="paso" id="pasoPer"><i>3</i>Toca tu nombre</div>
     <div class="ops" id="listaPerfiles"></div>
     <div id="accDatos">
-    <label for="accIdea">Usuario (IdEA, o el que te haya dado dirección)</label>
+    <label for="accIdea" id="accIdeaL">Usuario (IdEA, o el que te haya dado dirección)</label>
     <input id="accIdea" autocomplete="username" autocapitalize="off" spellcheck="false">
     <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="accRecordar" checked style="width:auto"> Recordarme en este dispositivo</label>
     <button class="btn" id="accEntrar" style="width:100%;margin-top:10px">Entrar</button>
@@ -206,7 +206,7 @@ body.soloapt #nav button[data-s=acomp]{display:none}
 </dialog>
 <dialog id="novMon">
   <h2>👋 Novedades</h2>
-  <p>✍️ <b>Hojas del mes más fáciles:</b> los días y las faltas salen solos de la asistencia. Solo tienes que pulsar cada día naranja y firmar.</p>
+  <p>🔑 <b>Entrar es más fácil:</b> pulsa tu nombre y escribe solo tu contraseña. Ya no hay que escribir el usuario.</p>
   <div class="pie"><button class="btn" onclick="this.closest('dialog').close()">Entendido</button></div>
 </dialog>
 <div id="toast"></div>
