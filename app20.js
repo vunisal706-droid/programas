@@ -34,14 +34,17 @@
       const S = (D.sesiones || {})[gid] || {};
       meses.forEach(mes => {
         const F = Object.keys(S).filter(f => f.startsWith(mes)).sort(), dadas = F.filter(f => S[f].impartida);
+        dadas.forEach(f => { const fe = sinCole(f), w = new Date(f + 'T12:00').getDay();
+          if (fe) avisos.push([gid, mes, '⛔ ' + g.nombre + ', ' + fechaCorta(f) + ': ese día no hubo cole (' + fe.nombre + ') y está sumando horas. Desmárcalo en «Sesiones dadas».']);
+          else if ((g.dias || []).length && !g.dias.includes(w)) avisos.push([gid, mes, g.nombre + ', ' + fechaCorta(f) + ': es ' + DSEM[w].toLowerCase() + ' y este grupo no tiene clase ese día de la semana. Compruébalo.']); });
         dadas.forEach(f => { const s = S[f], h = +s.horas || 0, hi = s.hi || g.hi || '16:00', hf = s.hf || g.hf || '18:00';
           m.dias.push({ f, G, hi, hf, h }); G.horas += h; G.ses++; m.horas += h;
           const dur = (minutos(hf) - minutos(hi)) / 60; if (!h) avisos.push([gid, mes, g.nombre + ', ' + fechaCorta(f) + ': la sesión está marcada con 0 horas.']); else if (Math.abs(dur - h) > .01) avisos.push([gid, mes, g.nombre + ', ' + fechaCorta(f) + ': de ' + hi + ' a ' + hf + ' no son ' + hTxt(h) + '.']); });
         F.filter(f => !S[f].impartida).forEach(f => m.no.push({ f, G, mot: MOT[S[f].motivo] || 'no impartida' }));
         // Comprobaciones (solo en pantalla, no salen en el documento)
-        const n = dadas.map(dd), X = asisDe(gid, mes), H = ((((D.informes || {})[gid] || {})._hoja || {})[mes] || {}).dias, falta = [];
+        const n = dadas.filter(f => !sinCole(f)).map(dd), X = asisDe(gid, mes), H = ((((D.informes || {})[gid] || {})._hoja || {})[mes] || {}).dias, falta = [];
         const dif = (A, B) => A.filter(x => !B.includes(x)), et = g.nombre + ' · ' + mesT(mes) + ': ';
-        if (X) { const a = X.doc || [], mas = dif(a, n), men = dif(n, a);
+        if (X) { const a = (X.doc || []).filter(d => !sinCole(mes + '-' + pad(d))), mas = dif(a, n), men = dif(n, a);
           if (mas.length) avisos.push([gid, mes, et + 'en la asistencia vino el día ' + mas.join(', ') + ' y no está en «Sesiones dadas». Esas horas no se están sumando.']);
           if (men.length) avisos.push([gid, mes, et + 'el día ' + men.join(', ') + ' suma horas, pero no está en la asistencia.']);
           if (!mas.length && !men.length && n.length) ok.push(et + 'coincide con la asistencia'); }
