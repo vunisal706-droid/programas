@@ -1,14 +1,15 @@
 // ─── Horas de las monitoras para la empresa que las contrata (Dedi) ───
 // Solo suma lo que ya hay en «Sesiones dadas» (la misma fuente que las horas de siempre). No cambia nada de lo guardado.
 // Manolo no entra: es maestro del centro, no monitor de la empresa.
-// Nube: ajustes/dedi = { empresa, precio, importe }  (solo Dirección)
+// Nube: ajustes/dedi = { empresa, precio }  (solo Dirección)
 'use strict';
 (function () {
   const MAESTROS = ['manolo'];
   const COL = ['#7a4fc9', '#0f8a7e', '#d9622b', '#2f5fb3', '#c0356f', '#8a6d00'];       // una por grupo
   const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
   let per = null, tocado = false;
-  const cfg = () => Object.assign({ empresa: 'Dedi', precio: EUROS.A, importe: false }, (D.ajustes || {}).dedi || {});
+  // El importe sale siempre: es lo que comprueba la empresa y lo que paga el colegio. 23 €/h es la cuantía de las Instrucciones del PROA para la empresa.
+  const cfg = () => { const a = (D.ajustes || {}).dedi || {}; return { empresa: a.empresa || 'Dedi', precio: +a.precio > 0 ? +a.precio : EUROS.A, importe: true }; };
   const mesT = m => MESES[+m.slice(5) - 1], May = t => t.charAt(0).toUpperCase() + t.slice(1), mesL = m => May(mesT(m)) + ' ' + m.slice(0, 4);
   const num = n => (Math.round(n * 100) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 });
   const hTxt = n => num(n) + ' h', pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
@@ -75,12 +76,12 @@
       m.grupos.map(g => '<div style="display:flex;justify-content:space-between;font-size:.92rem;padding:2px 0"><span><i style="display:inline-block;width:11px;height:11px;border-radius:4px;background:' + g.col + ';margin-right:7px"></i>' + esc(g.nombre) + '</span><span><b>' + hTxt(g.horas) + '</b> <span class="muted">· ' + pl(g.ses, 'sesión', 'sesiones') + '</span></span></div>').join('') +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border)">' + colsDe(X.meses).map(c => '<span style="background:#f3eefc;color:#5a3699;border-radius:99px;padding:4px 11px;font-size:.88rem">' + c.t + ' <b>' + hTxt(enCol(m.dias, c)) + '</b></span>').join('') + '</div></div>';
     return '<div class="card" id="dedi20" style="border:0;background:linear-gradient(135deg,#efe8fb,#fff 45%,#fdebe2);box-shadow:0 6px 22px rgba(122,79,201,.18)"><div class="card-h"><h2>🏢 Horas de las monitoras para ' + esc(C.empresa) + '</h2>' + sel + '</div>' +
-      '<div class="kpis"><div class="kpi" style="background:var(--proa);color:#fff"><b>' + hTxt(X.horas) + '</b><span style="color:#fff">en total</span></div><div class="kpi" style="background:#fff"><b>' + X.ses + '</b><span>' + (X.ses === 1 ? 'sesión' : 'sesiones') + '</span></div><div class="kpi" style="background:#fff"><b>' + X.L.length + '</b><span>' + (X.L.length === 1 ? 'monitora' : 'monitoras') + '</span></div>' + (C.importe ? '<div class="kpi" style="background:#fff"><b>' + eur(X.horas * C.precio) + '</b><span>para ' + esc(C.empresa) + '</span></div>' : '') + '</div>' +
+      '<div class="kpis"><div class="kpi" style="background:var(--proa);color:#fff"><b>' + hTxt(X.horas) + '</b><span style="color:#fff">en total</span></div><div class="kpi" style="background:#fff"><b>' + X.ses + '</b><span>' + (X.ses === 1 ? 'sesión' : 'sesiones') + '</span></div><div class="kpi" style="background:#fff"><b>' + X.L.length + '</b><span>' + (X.L.length === 1 ? 'monitora' : 'monitoras') + '</span></div>' + (C.importe ? '<div class="kpi" style="background:#fff"><b>' + eur(X.horas * C.precio) + '</b><span>para ' + esc(C.empresa) + ' · ' + num(C.precio) + ' €/h</span></div>' : '') + '</div>' +
       '<div class="grid" style="margin:12px 0">' + X.L.map(mon).join('') + '</div>' +
       (av.length ? '<div class="aviso"><b>Antes de enviarlo, mira esto:</b><ul style="margin:6px 0 0 18px">' + av.map(([g, m, t]) => '<li style="margin-bottom:4px">' + esc(t) + ' <button class="btn sec peq" data-ir20="' + esc(g) + '|' + m + '">Ver</button></li>').join('') + '</ul></div>' : X.ses ? '<div class="aviso verde"><b>✔ Todo cuadra</b> con la asistencia y con lo firmado.</div>' : '') +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" data-acc20="pdf" style="font-size:1.05rem;padding:13px 20px;background:var(--proa)"' + (X.ses ? '' : ' disabled') + '>⬇️ Informe en PDF</button><button class="btn sec" data-acc20="excel"' + (X.ses ? '' : ' disabled') + '>📊 Excel</button><button class="btn sec" data-acc20="msg"' + (X.ses ? '' : ' disabled') + '>💬 Copiar mensaje</button></div>' +
       (X.fuera.length ? '<p class="small muted" style="margin-top:10px">No se incluye a ' + X.fuera.map(esc).join(', ') + ': es personal del centro.</p>' : '') +
-      '<details style="margin-top:8px"><summary>Opciones del informe</summary><div class="g2"><div><label for="emp20">Nombre de la empresa</label><input id="emp20" data-cfg20="empresa" value="' + esc(C.empresa) + '"></div><div><label for="pre20">Lo que cobra ' + esc(C.empresa) + ' por hora (€)</label><input id="pre20" type="number" step="0.01" min="0" data-cfg20="precio" value="' + esc(C.precio) + '"></div></div><label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" data-cfg20="importe"' + (C.importe ? ' checked' : '') + ' style="width:20px;height:20px"> Poner también el importe total para ' + esc(C.empresa) + '</label><p class="small muted" style="margin-top:6px">Sale solo el total, nunca al lado de cada monitora: lo que ' + esc(C.empresa) + ' les paga a ellas no lo lleva la app.</p></details></div>';
+      '<details style="margin-top:8px"><summary>Opciones del informe</summary><div class="g2"><div><label for="emp20">Nombre de la empresa</label><input id="emp20" data-cfg20="empresa" value="' + esc(C.empresa) + '"></div><div><label for="pre20">Lo que cobra ' + esc(C.empresa) + ' por hora (€)</label><input id="pre20" type="number" step="0.01" min="0" data-cfg20="precio" value="' + esc(C.precio) + '"></div></div><p class="small muted" style="margin-top:6px">El importe sale siempre como total para ' + esc(C.empresa) + '. Lo que ' + esc(C.empresa) + ' les paga a las monitoras no lo lleva la app.</p></details></div>';
   }
 
   // ─── PDF ───
@@ -133,6 +134,7 @@
     // El dinero es de la empresa, no de cada monitora: solo sale el total, una vez
     if (eu) { hueco(20); R(MG, y, AN, 16, '#efe8fb', 3); T('Importe para ' + C.empresa, MG + 6, y + 7, { s: 11, b: 1, c: '#4b2c8a' }); T(hTxt(X.horas) + ' × ' + num(C.precio) + ' €/hora', MG + 6, y + 12.3, { s: 9, c: MU }); T(eur(X.horas * C.precio), W - MG - 6, y + 10.5, { s: 17, b: 1, c: MO, a: 'right' }); y += 22; }
     if (per !== 'curso' && A.cs.length > 1) { H2('Lo que va de curso', 'Horas por trimestre'); const cm = 30, lab = AN - cm * (A.cs.length + 1), td = A.X.L.flatMap(m => m.dias); tablaP([['Monitora', lab], ...A.cs.map(c => [c.t, cm, 'right']), ['Total', cm, 'right']], A.X.L.map(m => [m.nombre, ...A.cs.map(c => o0(enCol(m.dias, c))), num(m.horas)]), ['Total', ...A.cs.map(c => o0(enCol(td, c))), num(A.X.horas)]); }
+    hueco(8); T('Documento informativo. Solo sesiones impartidas, según el registro del centro a ' + fLarga(hoyIso()) + '.', MG, y + 3, { s: 9, c: MU });
     // ── Una ficha por monitora
     X.L.filter(m => m.dias.length || m.no.length).forEach(m => {
       pagina(); R(MG, y, AN, 25, claro(MO, .12), 4); T(m.nombre, MG + 7, y + 11, { s: cabe(m.nombre, 112, 18, 1), b: 1, c: '#4b2c8a' }); T(titulo(X) + ' · ' + pl(m.dias.length, 'sesión', 'sesiones'), MG + 7, y + 18.5, { s: 10, c: '#4a3c68' }); T(hTxt(m.horas), W - MG - 7, y + 14.5, { s: 25, b: 1, c: MO, a: 'right' }); y += 31;
@@ -143,7 +145,6 @@
       tablaP(c2, m.dias.map(x => [fNum(x.f), diaS(x.f), { t: x.G.nombre, col: x.G.col }, x.hi + ' a ' + x.hf, num(x.h)]), ['Total', '', pl(m.dias.length, 'sesión', 'sesiones'), '', num(m.horas)]);
       if (m.no.length) { H2('Sesiones que no se dieron', 'No suman horas'); tablaP([['Fecha', 34], ['Grupo', 48], ['Motivo', AN - 82]], m.no.map(x => [fNum(x.f), { t: x.G.nombre, col: x.G.col }, May(x.mot)])); }
     });
-    hueco(46); y += 4; T('Horas efectivamente impartidas, según las sesiones registradas por el centro.', MG, y, { s: 9.5, c: MU }); y += 9; T('En Santa Fe, a ' + fLarga(hoyIso()) + '.', MG, y, { s: 10.5 }); y += 25; P.setDrawColor(120); P.line(MG, y - 5, MG + 72, y - 5); T('Fdo.: ' + DIRECTOR, MG, y, { s: 10.5, b: 1 }); T('Director del CEIP Capitulaciones', MG, y + 5, { s: 9.5, c: MU });
     const N = P.getNumberOfPages(); for (let i = 1; i <= N; i++) { P.setPage(i); linea(286); T('Horas de las monitoras · PROA Andalucía · ' + titulo(X), MG, 290.5, { s: 8, c: MU }); T(i + ' de ' + N, W - MG, 290.5, { s: 8, c: MU, a: 'right' }); }
     P.setProperties({ title: fichero(X), author: 'CEIP Capitulaciones' }); return P;
   }
@@ -174,7 +175,7 @@
   }
   function mensaje(X) {
     const C = cfg();
-    return 'Buenos días:\n\nOs envío las horas del PROA Andalucía (Acompañamiento Escolar) del CEIP Capitulaciones ' + (per === 'curso' ? 'de lo que va de curso' : 'del ' + TRI[+per.slice(1) - 1]) + ' (' + rango(X).toLowerCase() + '), para que podáis prepararlas con tiempo:\n\n' +
+    return 'Buenos días:\n\nOs envío las horas y el importe del PROA Andalucía (Acompañamiento Escolar) del CEIP Capitulaciones ' + (per === 'curso' ? 'de lo que va de curso' : 'del ' + TRI[+per.slice(1) - 1]) + ' (' + rango(X).toLowerCase() + '), para que podáis comprobarlo:\n\n' +
       X.L.filter(m => m.horas).map(m => '• ' + m.nombre + ': ' + hTxt(m.horas) + ' (' + m.grupos.filter(g => g.horas).map(g => g.nombre + ' ' + hTxt(g.horas)).join(', ') + ')').join('\n') + '\n\nTotal: ' + hTxt(X.horas) + (C.importe ? '\nImporte para ' + C.empresa + ': ' + eur(X.horas * C.precio) + ' (' + num(C.precio) + ' €/hora)' : '') + '\n\nEn el informe adjunto va el detalle día a día. Si algo no os cuadra, decídmelo y lo revisamos.\n\nUn saludo,\n' + DIRECTOR + '\nDirector del CEIP Capitulaciones';
   }
 
@@ -190,7 +191,7 @@
   document.addEventListener('change', e => {
     if (e.target.id === 'per20') { per = e.target.value; tocado = true; render(); return; }
     const k = e.target.dataset && e.target.dataset.cfg20; if (!k) return;
-    const v = k === 'importe' ? e.target.checked : k === 'precio' ? Math.max(0, +e.target.value || 0) : e.target.value.trim() || null; guardar('ajustes/dedi/' + k, v); render();
+    const v = k === 'precio' ? (+e.target.value > 0 ? +e.target.value : null) : e.target.value.trim() || null; guardar('ajustes/dedi/' + k, v); render();
   });
   document.addEventListener('click', async e => {
     const v = e.target.closest('[data-ir20]'); if (v) { const [g, m] = v.dataset.ir20.split('|'); grupoSel = g; mesResumen = m; render(); const s = $('mesResumen'); if (s) s.closest('.card').scrollIntoView({ behavior: 'smooth' }); return; }
