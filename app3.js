@@ -11,7 +11,11 @@ function cargarCalCole() {
   s.onerror = () => { calCole = null; };
   document.head.appendChild(s);
 }
-const sinCole = f => { try { const x = calCole && calCole.sinCole && calCole.sinCole(f); return x && x.tipo !== 'finde' ? x : null; } catch (e) { return null; } };
+// Copia fija del calendario 2026/27: vale mientras el calendario del cole no ha cargado (sin ella, un festivo salía como día normal al abrir la app)
+const NOLEC = { '2026-10-12': 'Fiesta Nacional de España', '2026-11-02': 'Todos los Santos (trasladado)', '2026-12-07': 'Día de la Constitución (trasladado)', '2026-12-08': 'Inmaculada Concepción', '2027-02-26': 'Día de la Comunidad Educativa', '2027-03-01': 'Día de Andalucía (trasladado)', '2027-04-19': 'Día sin cole en Santa Fe', '2027-05-03': 'Día sin cole en Santa Fe', '2027-05-28': 'Día no lectivo provincial' };
+const NOLEC_P = [['2026-12-23', '2027-01-06', 'Vacaciones de Navidad'], ['2027-03-22', '2027-03-28', 'Semana Santa']];
+function sinColeFijo(f) { if (NOLEC[f]) return { nombre: NOLEC[f], tipo: 'festivo' }; const p = NOLEC_P.find(x => f >= x[0] && f <= x[1]); return p ? { nombre: p[2], tipo: 'vacaciones' } : null; }
+const sinCole = f => { try { if (calCole && calCole.sinCole) { const x = calCole.sinCole(f); if (x && x.tipo !== 'finde') return x; if (calCole.sinCole('2026-11-02')) return null; } } catch (e) { } return sinColeFijo(f); };
 // Días previstos de sesión de un grupo en un mes (sus días de la semana, dentro del programa, sin días sin cole)
 function diasPrevistos(g, mes) {
   cargarCalCole();
@@ -95,16 +99,16 @@ async function leerPDFs(files) {
       for (let p = 1; p <= doc.numPages; p++) texto += ' ' + (await (await doc.getPage(p)).getTextContent()).items.map(x => x.str).join(' ');
     }
     const B = borrador(D.grupos[grupoSel], grupoSel, mesResumen), y = mesResumen.slice(0, 4), m = +mesResumen.slice(5);
-    const vistos = new Set();
+    const vistos = new Set(), noLec = new Set();
     (texto.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/g) || []).forEach(s => {
-      const [d, mm] = s.split(/[\/\-.]/).map(Number); if (mm === m && d >= 1 && d <= 31) vistos.add(mesResumen + '-' + pad(d));
+      const [d, mm] = s.split(/[\/\-.]/).map(Number); if (mm === m && d >= 1 && d <= 31) { const f = mesResumen + '-' + pad(d); if (sinCole(f)) noLec.add(d); else vistos.add(f); }
     });
     if (!texto.trim()) { msg.textContent = 'El PDF es una imagen escaneada: no se puede leer el texto. Marca los días a mano mirando el PDF.'; return; }
     if (!vistos.size) { msg.textContent = 'No he encontrado fechas de ' + MESES[m - 1] + ' en el PDF. Márcalas a mano.'; return; }
     vistos.forEach(f => { let r = B.filas.find(x => x.f === f); if (!r) { const g = D.grupos[grupoSel]; r = { f, imp: false, hi: g.hi || '16:00', hf: g.hf || '18:00', aus: [], obs: '' }; B.filas.push(r); } r.imp = true; });
     B.filas.sort((a, b) => a.f.localeCompare(b.f)); B.cambiado = true;
     // Faltas (Anexo XII): siglas que aparecen cerca de cada fecha
-    render(); $('pdfAsisMsg').textContent = '✔ ' + vistos.size + ' sesiones encontradas en el PDF. Revísalas y pulsa Guardar.';
+    render(); $('pdfAsisMsg').textContent = '✔ ' + vistos.size + ' sesiones encontradas en el PDF. Revísalas y pulsa Guardar.' + (noLec.size ? ' ⚠️ En el PDF también sale el día ' + [...noLec].join(', ') + ', que no hubo cole: no se cuenta.' : '');
   } catch (e) { console.warn(e); msg.textContent = 'No he podido leer el PDF. Márcalo a mano.'; }
 }
 function guardarAsistencia() {

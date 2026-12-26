@@ -38,6 +38,7 @@ RENDER.apertura = function () {
     (fechaApt !== hoyIso() ? '<button class="btn sec peq" data-apt="hoy">Hoy</button>' : '') + '</div>';
   if (!diaServicio(fechaApt)) h += '<div class="aviso">Ese día no hay servicio (fin de semana o día sin cole).</div>';
   if (window.aptSinPermiso) h += '<div class="aviso" style="border-color:var(--bad)">⛔ La nube no deja leer el Plan de Apertura con este usuario. Avisa a Víctor (hay que dar permiso en Firebase).</div>';
+  else if (!diaServicio(fechaApt)) h += '';
   else if (!A.length) h += '<div class="aviso">Todavía no hay alumnado en ' + SRV[srvSel].n.toLowerCase() + '.' + (esMon() ? ' Avisa a Víctor.' : ' Pégalo abajo desde la lista de Séneca.') + '</div>';
   else {
     const n = A.filter(([aid]) => dia[aid]).length;
@@ -209,7 +210,7 @@ document.addEventListener('click', e => {
     case 'col': if (FALTA()) { const T = aluApt(srvSel).filter(([, a]) => activo(a, v)); marcarMes(T.map(([aid]) => [v, aid, true])); toast('Día pasado: vinieron todos'); break; } { const T = aluApt(srvSel).filter(([, a]) => activo(a, v)), d = (aptDe(srvSel).dias || {})[v] || {}, on = !T.every(([aid]) => d[aid]); marcarMes(T.map(([aid]) => [v, aid, on])); break; }
     case 'fila': { const al = aluApt(srvSel).find(([x]) => x === v); if (!al) break; const F = diasMesApt(mesApt).filter(f => activo(al[1], f) && f <= hoyIso()), dd = aptDe(srvSel).dias || {}, on = FALTA() ? F.some(f => (dd[f] || {})._ok && !(dd[f] || {})[v]) : !F.every(f => (dd[f] || {})[v]); marcarMes(F.map(f => [f, v, on])); break; }
     case 'hoy': fechaApt = hoyIso(); render(); break;
-    case 'toca': { const dia = baseDia(fechaApt); guardarDia({ [v]: !dia[v] }); break; }
+    case 'toca': { if (!diaServicio(fechaApt)) { toast('Ese día no hay cole: no se puede marcar', 'err'); break; } const dia = baseDia(fechaApt); guardarDia({ [v]: !dia[v] }); break; }
     case 'sinpasar': { const c = []; diasMesApt(mesApt).filter(f => f <= hoyIso() && !((aptDe(srvSel).dias || {})[f] || {})._ok).forEach(f => aluApt(srvSel).forEach(([aid, a]) => { if (activo(a, f)) c.push([f, aid, true]); })); marcarMes(c); toast('Días pasados'); break; }
     case 'todos': { const c = {}; A.forEach(([aid]) => c[aid] = true); guardarDia(c); toast('Han venido todos'); break; }
     case 'ninguno': { const c = {}; A.forEach(([aid]) => c[aid] = false); guardarDia(c); break; }

@@ -202,18 +202,5 @@
     catch (er) { console.error(er); toast('No se ha podido preparar. Comprueba la conexión y vuelve a probar', 'err'); }
     if (b.isConnected) { b.disabled = false; b.innerHTML = t0; }
   });
-  // Una sola vez, al entrar Dirección (dic 2026): el lunes 2-11-2026 fue festivo (Todos los Santos) y Tercero lo tenía contado como sesión.
-  // Se guarda copia de lo que había en ajustes/dedi2nov, por si hubiera que devolverlo. No toca nada más.
-  async function quitar2nov() {
-    if (esMon() || !PERFIL || (D.ajustes || {}).dedi2nov) return;
-    const F = '2026-11-02', x = Object.entries(D.grupos || {}).find(([gid, g]) => /^tercero/i.test((g.nombre || '').trim()) && !deCentro(g) && (((D.sesiones || {})[gid] || {})[F] || {}).impartida);
-    if (!x) return;
-    const gid = x[0], antes = D.sesiones[gid][F];
-    try { await db.ref(BASE + '/ajustes/dedi2nov').set({ grupo: gid, fecha: F, antes }); await db.ref(BASE + '/sesiones/' + gid + '/' + F).set(null); }
-    catch (e) { console.warn('dedi2nov', e); return; }
-    setLocal('ajustes/dedi2nov', { grupo: gid, fecha: F, antes }); setLocal('sesiones/' + gid + '/' + F, null); cachear(); delete BORR2[gid + '|2026-11'];
-    toast('🗓️ Tercero: quitado el 2 de noviembre, que fue festivo'); render();
-  }
-  setInterval(() => { if (!quitar2nov._ya && PERFIL && !esMon() && D && Object.keys(D.sesiones || {}).length && conectar._sync) { quitar2nov._ya = true; quitar2nov(); } }, 3000);
-  window.horasDedi = { datos, mensaje, quitar2nov };
+  window.horasDedi = { datos, mensaje };
 })();
