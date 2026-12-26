@@ -14,6 +14,7 @@
   const hTxt = n => num(n) + ' h', pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   const dd = f => +f.slice(8), fNum = f => f.slice(8) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4), diaS = f => May(DSEM[new Date(f + 'T12:00').getDay()]);
   const minutos = h => { const p = String(h || '').split(':'); return p.length > 1 ? +p[0] * 60 + +p[1] : null; };
+  const EN_PAPEL = ['2026-10'];   // meses con los documentos hechos y firmados a mano: no se reclaman firmas ni asistencia en la app
   const MOT = { noAlumnado: 'sin alumnado', noDocente: 'ausencia de la monitora', festivo: 'festivo u otra causa' };
   const deCentro = g => g.monitor ? MAESTROS.includes(g.monitor) : g.mod !== 'A';
   const orden = () => Object.entries(D.grupos || {}).sort((a, b) => ordGrupo(a[1]) - ordGrupo(b[1]) || (a[1].nombre || '').localeCompare(b[1].nombre || ''));
@@ -44,8 +45,8 @@
           if (mas.length) avisos.push([gid, mes, et + 'en la asistencia vino el día ' + mas.join(', ') + ' y no está en «Sesiones dadas». Esas horas no se están sumando.']);
           if (men.length) avisos.push([gid, mes, et + 'el día ' + men.join(', ') + ' suma horas, pero no está en la asistencia.']);
           if (!mas.length && !men.length && n.length) ok.push(et + 'coincide con la asistencia'); }
-        else if (n.length) falta.push('asistencia');
-        if (H) { const fir = Object.entries(H).filter(([, x]) => x && x.fx).map(([f]) => dd(f)), s = dif(n, fir); if (s.length) avisos.push([gid, mes, et + 'sin firmar en el Anexo X el día ' + s.join(', ') + '.']); else if (n.length) ok.push(et + 'Anexo X firmado'); }
+        else if (n.length && !EN_PAPEL.includes(mes)) falta.push('asistencia');
+        if (H && !EN_PAPEL.includes(mes)) { const fir = Object.entries(H).filter(([, x]) => x && x.fx).map(([f]) => dd(f)), s = dif(n, fir); if (s.length) avisos.push([gid, mes, et + 'sin firmar en el Anexo X el día ' + s.join(', ') + '.']); else if (n.length) ok.push(et + 'Anexo X firmado'); }
         const sin = diasPrevistos(g, mes).filter(f => f <= hoyIso() && !S[f] && !(X && (X.doc || []).includes(dd(f)))).map(dd);
         if (sin.length && !(X && n.length)) avisos.push([gid, mes, et + (n.length ? 'días previstos sin marcar: ' : 'no hay sesiones marcadas. Días previstos: ') + sin.join(', ') + '.']);
         if (falta.length) avisos.push([gid, mes, et + 'no hay asistencia guardada para comparar.']);
