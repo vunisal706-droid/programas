@@ -142,9 +142,11 @@ body.mon.apt #nav button[data-s=apertura]{display:inline-block}
 body.soloapt #nav button[data-s=acomp]{display:none}
 @media (max-width:600px){.header h1{font-size:1rem}.header h1 small{display:none}.fecha{flex-basis:62px}}
 </style>
+<link rel="stylesheet" href="aspecto.css">
 </head>
 <body>
 <div id="pantallaAcceso">
+  <img class="cole" src="img/cole3d.webp" srcset="img/cole3d-m.webp 560w, img/cole3d.webp 1217w" sizes="(max-width:980px) 380px, 760px" width="1217" height="884" alt="">
   <div class="acc">
     <img src="img/colegio.png" alt="CEIP Capitulaciones">
     <h2 style="text-align:center">Programas del cole</h2>
@@ -176,14 +178,14 @@ body.soloapt #nav button[data-s=acomp]{display:none}
 </div></header>
 
 <nav class="nav" id="nav">
-  <button data-s="panel" class="on">🏠 Panel</button>
-  <button data-s="plazos">📅 Plazos</button>
-  <button data-s="acomp">🧑‍🏫 Acompañamiento</button>
-  <button data-s="reuniones">🤝 Reuniones</button>
-  <button data-s="palancas">🎯 PROA+ palancas</button>
-  <button data-s="eco">💶 PROA+ económica</button>
-  <button data-s="memorias">📄 Memorias</button>
-  <button data-s="apertura">🏫 Plan de Apertura</button>
+  <button data-s="panel" class="on">Panel</button>
+  <button data-s="plazos">Plazos</button>
+  <button data-s="acomp">Acompañamiento</button>
+  <button data-s="reuniones">Reuniones</button>
+  <button data-s="palancas">PROA+ palancas</button>
+  <button data-s="eco">PROA+ económica</button>
+  <button data-s="memorias">Memorias</button>
+  <button data-s="apertura">Plan de Apertura</button>
 </nav>
 
 <main class="wrap">
@@ -201,12 +203,12 @@ body.soloapt #nav button[data-s=acomp]{display:none}
 <dialog id="dlg"><div id="dlgIn"></div></dialog>
 <dialog id="novedades">
   <h2>🆕 Novedades</h2>
-  <p>💶 El informe de horas para Dedi lleva <b>siempre el importe en euros</b>.</p>
+  <p><b>La app tiene un aspecto nuevo.</b> Todo sigue en el mismo sitio y funciona igual.</p>
   <div class="pie"><button class="btn" onclick="this.closest('dialog').close()">Entendido</button></div>
 </dialog>
 <dialog id="novMon">
   <h2>👋 Novedades</h2>
-  <p>🔑 <b>Entrar es más fácil:</b> pulsa tu nombre y escribe solo tu contraseña. Ya no hay que escribir el usuario.</p>
+  <p><b>La app tiene un aspecto nuevo.</b> Todo sigue en el mismo sitio y funciona igual.</p>
   <div class="pie"><button class="btn" onclick="this.closest('dialog').close()">Entendido</button></div>
 </dialog>
 <div id="toast"></div>
@@ -573,6 +575,7 @@ body.soloapt #nav button[data-s=acomp]{display:none}
 <script src="app19.js"></script>
 <script src="app20.js"></script>
 <script src="app21.js"></script>
+<script src="aspecto.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 <!-- DEMO -->
 <script>
