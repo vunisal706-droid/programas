@@ -74,10 +74,10 @@ dialog::backdrop{background:rgba(120,146,196,.45)}
 #toast.err{background:#fff;color:#8a1f1f;box-shadow:0 0 0 2px var(--bad),6px 18px 40px -10px rgba(20,36,90,.4)}
 
 /* Panel */
-.saludo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);align-items:center;min-height:230px;padding:0 0 0 34px!important;margin-top:46px;background:linear-gradient(115deg,#fff 30%,#dcebff 78%,#cfe4ff)!important}
-.saludo h2{font-size:clamp(1.7rem,3.4vw,2.6rem);color:#1c3f8a}
-.saludo p{font-size:1.02rem;max-width:44ch;margin-top:8px;color:#4a5b7c}
-.saludo .cole{width:100%;height:auto;display:block;margin:-62px 0 -26px;pointer-events:none}
+.saludo{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 22px 14px 28px!important;background:linear-gradient(115deg,#fff 45%,#e3efff)!important}
+.saludo h2{font-size:clamp(1.5rem,2.6vw,2.1rem);color:#1c3f8a}
+.saludo p{font-size:1rem;max-width:52ch;margin-top:4px;color:#4a5b7c}
+.saludo .cole{width:clamp(130px,17vw,210px);height:auto;flex:none;pointer-events:none}
 .prog{--ac:#2f6fe0;--ac-d:#1c4aa6;--ac-s:#e6effe;overflow:hidden;position:relative}
 .prog>*{position:relative}
 .prog::before{content:"";position:absolute;inset:0 0 auto;height:118px;background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 20%,#fff),transparent)}
@@ -86,9 +86,7 @@ dialog::backdrop{background:rgba(120,146,196,.45)}
 #sec-panel .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 
 /* Acceso */
-#pantallaAcceso{background:linear-gradient(170deg,#cfe4ff 0,#e9f3ff 45%,#fff3e2 100%);align-items:center;gap:clamp(12px,4vw,60px);padding:24px}
-#pantallaAcceso .cole{width:min(52vw,760px);height:auto;flex:0 1 auto;min-width:0;animation:flota 7s ease-in-out infinite}
-@keyframes flota{50%{transform:translateY(-10px)}}
+#pantallaAcceso{background:linear-gradient(170deg,#cfe4ff 0,#e9f3ff 45%,#fff3e2 100%);align-items:flex-start;padding:24px}
 .acc{flex:0 1 520px;border-radius:30px;padding:26px;box-shadow:var(--luz),10px 40px 70px -24px rgba(20,46,110,.42)}
 .acc>img{height:76px}
 .acc>h2{font-size:1.7rem}
@@ -98,10 +96,10 @@ dialog::backdrop{background:rgba(120,146,196,.45)}
 .op .e .i3{display:block;width:52px;height:52px;margin:-6px 0 -6px -4px}
 .op.prog::before{display:none}.op.prog{overflow:visible}
 .op.prog .e .i3{width:74px;height:74px;margin:-4px 0 -6px -8px}
-@media(max-width:980px){#pantallaAcceso{flex-direction:column;justify-content:flex-start;gap:0;align-items:center;padding:12px}#pantallaAcceso>.cole{width:min(78vw,380px);margin-bottom:-22px}.acc{flex:none;margin:0 0 20px;position:relative}}
+@media(max-width:600px){#pantallaAcceso{padding:12px}}
 @media(max-width:760px){
   .nav{gap:8px;padding:12px 12px 8px;scroll-snap-type:x proximity}.nav button{flex:0 0 98px;font-size:.82rem;scroll-snap-align:start}.nav button .i3{width:46px;height:46px}
-  .saludo{grid-template-columns:1fr;padding:20px 18px 0!important;margin-top:0;min-height:0}.saludo .cole{width:min(100%,340px);margin:-6px auto -14px}
+  .saludo{padding:12px 14px!important;gap:8px}.saludo .cole{width:112px}
   .card{padding:16px}.card h2 .i3{width:44px;height:44px}.header img{height:34px}.header-in{gap:7px;padding:7px 10px}.header h1{font-size:.98rem}.header .pill{padding:7px 9px;font-size:.8rem;white-space:nowrap}#perfilPill{max-width:104px;overflow:hidden;text-overflow:ellipsis}#toast{width:max-content;max-width:calc(100% - 24px)}}
-@media (prefers-reduced-motion:reduce){body::before,#pantallaAcceso .cole{animation:none}.i3,.btn,.nav button{transition:none}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}.i3,.btn,.nav button{transition:none}}
 @media print{body::before,.nav,.i3,.saludo .cole{display:none!important}.card{box-shadow:none!important}}
